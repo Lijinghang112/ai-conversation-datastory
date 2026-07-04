@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数据新闻 · 人机对话时代：我们到底在和 AI 聊什么？</title>
+<meta name="description" content="基于 WildChat-1M 的 83.7 万段真实人机对话，用数据回答一个时代之问：在 AI 长进日常的今天，我们到底在和 AI 聊什么？涵盖全球使用版图、昼夜作息、用途排行、国别差异与人机关系的深度解读。">
+<meta name="keywords" content="数据新闻,生成式AI,人机关系,ChatGPT,WildChat,数据可视化">
+<meta property="og:title" content="人机对话时代：我们到底在和 AI 聊什么？">
+<meta property="og:description" content="83.7 万段真实人机对话背后的时代之问。">
+<meta property="og:type" content="article">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@500;600;700;900&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="data/mapdata.js"></script>
+<style>
+  :root{
+    /* 温暖近黑底 + 单一琥珀主色 + 冷蓝(仅时间/地理) + 克制珊瑚(仅强调数字) */
+    --bg:#0e1116; --bg-soft:#141821; --paper:#161b24; --paper-2:#1c222e;
+    --ink:#f3f1ea; --sub:#8b93a3; --dim:#5e6675; --line:#262d39;
+    --accent:#e6b24c;        /* 琥珀 主色 */
+    --accent-d:#c9923a;      /* 琥珀 深 */
+    --accent-soft:rgba(230,178,76,.12);
+    --cool:#5b9bd5;          /* 冷蓝 仅时间/地球 */
+    --cool-soft:rgba(91,155,213,.12);
+    --coral:#e07856;         /* 珊瑚 仅punch */
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:#0e1116;color:var(--ink);position:relative;
+    font-family:"Inter","PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;
+    line-height:1.9;-webkit-font-smoothing:antialiased;overflow-x:hidden;
+    font-feature-settings:"cv01","ss03"}
+  /* 第二页起的全局背景图:覆盖整幅内容(absolute,截长图/打印也完整),轻遮罩保证正文可读 */
+  #sitebg{position:absolute;top:0;left:0;width:100%;height:100%;z-index:-2;
+    background:#0e1116 url('cover/section-bg.jpg') center/cover no-repeat;background-attachment:fixed}
+  #sitebg::after{content:"";position:absolute;inset:0;
+    background:linear-gradient(rgba(14,17,22,.62),rgba(14,17,22,.68))}
+  .serif{font-family:"Songti SC","STSong","Noto Serif SC",Georgia,serif}
+  .wrap{max-width:680px;margin:0 auto;padding:0 22px}
+  ::selection{background:var(--accent);color:#1a1206}
+
+  /* 顶进度条 */
+  #progress{position:fixed;top:0;left:0;height:2px;background:var(--accent);width:0;z-index:999;transition:width .1s}
+
+  /* ===== HERO: 全屏封面图 + 悬浮毛玻璃卡片 ===== */
+  header.hero{min-height:100vh;position:relative;overflow:hidden;display:flex;align-items:center}
+  .hero-inner h1{position:relative;white-space:nowrap}
+  .hero-bg{position:absolute;inset:0;z-index:0;
+    background:url('cover/hero.jpg') center/cover no-repeat}
+  /* 极轻的整体压暗,右侧给毛玻璃"雾化空间" */
+  .hero-bg::after{content:"";position:absolute;inset:0;
+    background:linear-gradient(270deg,rgba(8,9,10,.30) 0%,rgba(8,9,10,0) 50%),
+      linear-gradient(0deg,rgba(8,9,10,.6) 0%,rgba(8,9,10,0) 30%)}
+  /* 毛玻璃竖条:贴右缘满高。玻璃层用::before独立,羽化只作用于玻璃层,不影响文字 */
+  .hero-card{position:relative;z-index:2;
+    margin-left:auto;
+    width:min(34%,470px);min-width:330px;
+    min-height:100vh;
+    padding:0 clamp(26px,2.4vw,40px) 0 0;
+    display:flex;flex-direction:column;overflow:visible}
+  .hero-card::before{content:"";position:absolute;inset:0;z-index:-1;
+    background:rgba(255,255,255,.11);
+    backdrop-filter:blur(18px) saturate(130%);-webkit-backdrop-filter:blur(18px) saturate(130%);
+    -webkit-mask-image:linear-gradient(270deg,#000 0%,#000 66%,transparent 100%);
+    mask-image:linear-gradient(270deg,#000 0%,#000 66%,transparent 100%)}
+  .hero-card h1{color:#fff;text-shadow:0 2px 24px rgba(0,0,0,.4)}
+  .hero-card h1 .line1{display:block;font-family:"Noto Serif SC","Songti SC",serif;
+    font-size:clamp(40px,3.8vw,58px);line-height:1.12;font-weight:700;letter-spacing:1px;
+    margin-left:-3em}
+  .hero-card h1 .line2{display:block;font-family:"Noto Serif SC","Songti SC",serif;
+    font-size:clamp(27px,2.7vw,38px);line-height:1.3;font-weight:700;letter-spacing:-.3px;
+    white-space:nowrap;margin-top:10px;margin-left:-2em}
+  .hero-card h1 .mk{color:var(--accent)}
+  .hero-card .h1-en{font-family:"Manrope","Inter",sans-serif;
+    font-size:clamp(12px,1.3vw,14px);font-weight:700;letter-spacing:.5px;
+    color:rgba(255,255,255,.55);margin-top:16px;line-height:1.4}
+  .hero-card .lead{font-size:15px;color:rgba(255,255,255,.9);line-height:1.95;
+    font-weight:400;text-shadow:0 1px 8px rgba(0,0,0,.3);margin-top:32px}
+  .hero-card .lead .em{color:var(--accent);font-weight:600}
+  .hero-card .readmeta{display:flex;align-items:center;gap:10px;
+    margin-top:auto;padding-top:26px;
+    font-size:12px;color:rgba(255,255,255,.55);letter-spacing:.3px}
+  .hero-card .readmeta .dot{width:4px;height:4px;border-radius:50%;background:var(--accent);opacity:.8}
+  .hero-card .readmeta b{color:rgba(255,255,255,.9);font-weight:600}
+  /* 内容分区:标题组顶部,导读中段,阅读信息沉底;整体左内边距给标题负移留空间 */
+  .hero-inner{display:flex;flex-direction:column;height:100%;
+    padding-left:clamp(48px,4vw,72px);padding-top:16vh;padding-bottom:7vh}
+  .scroll-hint{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);z-index:3;
+    font-size:11px;letter-spacing:2px;color:rgba(255,255,255,.6);animation:bob 2s infinite}
+  @keyframes bob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(7px)}}
+  @media(max-width:720px){
+    header.hero{align-items:flex-end;padding-bottom:0}
+    .hero-bg::after{background:linear-gradient(0deg,rgba(8,9,10,.85) 10%,rgba(8,9,10,.1) 60%,rgba(8,9,10,.35) 100%)}
+    .hero-card{width:100%;min-width:0;min-height:auto;margin:0;padding:0}
+    .hero-card::before{-webkit-mask-image:none;mask-image:none;background:rgba(12,13,16,.5)}
+    .hero-inner{padding:32px 24px 60px}
+    .hero-card h1 .line1{font-size:32px;margin-left:0}
+    .hero-card h1 .line2{font-size:23px;white-space:normal;margin-left:0}
+    .hero-inner h1{white-space:normal}
+  }
+
+  section{padding:64px 0;position:relative}
+  .eyebrow{font-size:11px;letter-spacing:2.5px;color:var(--accent);font-weight:700;margin-bottom:14px;text-transform:uppercase}
+  h2{font-size:clamp(23px,5vw,32px);font-weight:900;line-height:1.3;margin-bottom:18px;letter-spacing:-.4px}
+  h3{font-size:20px;font-weight:800;margin-bottom:12px}
+  p{font-size:16px;margin-bottom:17px;color:#c4cad6}
+  p.s{font-size:13px;color:var(--sub);line-height:1.75}
+  /* 正文段落首行缩进两个字符 */
+  section p, .intro-text p, .q-desc,
+  .dash-insight p, .time-insight p, .cp-insight p, .usage-insight p, .essence-read p{text-indent:2em}
+  /* 不缩进:小字说明 / 图注 / 金句引导句 / 附录 */
+  p.s, .fs, .imgcap, .dc-sub, .h2-sub, .tb-sub, .cb-sub, .er-sub, .fi-sub, .fi-note, .src,
+  .ti-lead, .hero-card .lead, .newsbox p, .foot-row .foot-v, .globe-legend, .map-legend{text-indent:0}
+  /* 强调:统一为琥珀;coral仅用于关键反差数字 */
+  .hl{color:var(--accent);font-weight:700}
+  .teal-em{color:var(--accent);font-weight:800}
+  .red-em{color:var(--coral);font-weight:800}
+
+  /* ===== 引言页:左毛玻璃(序言+吉祥物)+右配图 ===== */
+  .intro{padding:0;min-height:100vh;position:relative;display:grid;
+    grid-template-columns:47% 53%}
+  /* 左栏:容器只负责居中,毛玻璃卡片包裹内容(不再铺满整列留白) */
+  .intro-left{position:relative;
+    display:flex;flex-direction:column;justify-content:center;
+    padding:48px clamp(34px,3vw,56px)}
+  .intro-glass{position:relative;
+    background:rgba(255,255,255,.07);
+    backdrop-filter:blur(20px) saturate(125%);-webkit-backdrop-filter:blur(20px) saturate(125%);
+    border:1px solid rgba(255,255,255,.12);border-radius:18px;
+    box-shadow:0 20px 50px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.14);
+    padding:38px clamp(28px,2.6vw,42px)}
+  .intro-left .sec-title{font-family:"Noto Serif SC","Songti SC",serif;
+    font-size:clamp(28px,2.8vw,42px);font-weight:700;color:#fff;letter-spacing:.35em;
+    margin-bottom:22px;text-shadow:0 2px 20px rgba(0,0,0,.3)}
+  /* 序言正文:铺满卡片宽度 */
+  .intro-text{width:100%;
+    font-size:14px;line-height:1.9;color:rgba(255,255,255,.84);
+    text-align:justify}
+  .intro-text p{margin-bottom:13px}
+  .intro-text .em{color:var(--accent);font-weight:600}
+  .intro-highlight{font-family:"Noto Serif SC","Songti SC",serif;
+    font-size:clamp(16px,1.6vw,21px);font-weight:700;line-height:1.6;color:#fff;
+    margin-top:20px;padding:16px 20px;border-left:3px solid var(--accent);
+    background:rgba(230,178,76,.12);border-radius:0 12px 12px 0;
+    text-shadow:0 1px 10px rgba(0,0,0,.3)}
+  .intro-highlight .mk{color:var(--accent)}
+  /* 右栏:两组轮播配图 */
+  .intro-right{display:flex;flex-direction:column;justify-content:center;gap:34px;
+    padding:64px clamp(40px,5vw,90px)}
+  .imgfig{}
+  .carousel{width:100%;aspect-ratio:16/10;border-radius:12px;overflow:hidden;position:relative;
+    border:1px solid rgba(255,255,255,.12);background:#0c0f16}
+  .carousel .slide{position:absolute;inset:0;opacity:0;transition:opacity .9s ease}
+  .carousel .slide.on{opacity:1}
+  .carousel .slide img{width:100%;height:100%;object-fit:cover;display:block}
+  .carousel .dots{position:absolute;bottom:10px;left:0;right:0;z-index:3;
+    display:flex;justify-content:center;gap:6px}
+  .carousel .dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.4);
+    transition:all .3s;cursor:pointer}
+  .carousel .dots i.on{background:var(--accent);width:16px;border-radius:3px}
+  .carousel::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(0deg,rgba(8,10,14,.35),transparent 40%)}
+  .imgcap{margin-top:10px;font-size:12.5px;color:rgba(255,255,255,.55);
+    display:flex;align-items:center;gap:8px}
+  .imgcap::before{content:"";width:16px;height:2px;background:var(--accent)}
+  @media(max-width:860px){
+    .intro{grid-template-columns:1fr;min-height:auto}
+    .intro-left{padding:48px 24px}
+    .intro-text{width:100%;margin-left:0}
+    .intro-right{padding:40px 24px 56px}
+  }
+
+  /* 引言事件卡 */
+  .newsbox{background:var(--paper);border:1px solid var(--line);border-left:3px solid var(--accent);
+    border-radius:10px;padding:20px 20px;margin:24px 0}
+  .newsbox .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:700;
+    padding:3px 10px;border-radius:5px;margin-bottom:12px;letter-spacing:.5px;border:1px solid rgba(230,178,76,.25)}
+  .newsbox .head{font-size:16px;font-weight:800;margin-bottom:8px;line-height:1.5;color:var(--ink)}
+  .newsbox p{font-size:13.5px;margin:0;color:var(--sub)}
+
+  /* 核心问题:顶部居中,标题单行 */
+  .question-sec{text-align:center;
+    display:flex;flex-direction:column;align-items:center;
+    padding:16vh 24px 12vh;
+    background:radial-gradient(ellipse at center 40%,rgba(230,178,76,.08),transparent 60%)}
+  .question-sec .q{font-family:"Noto Serif SC","Songti SC",serif;
+    font-size:clamp(22px,3.2vw,44px);font-weight:700;line-height:1.4;letter-spacing:-.5px;
+    white-space:nowrap}
+  .question-sec .wrap{max-width:none}
+  .question-sec .q .mk{color:var(--accent)}
+  .question-sec .sub{font-size:15px;color:var(--sub);margin-top:26px;line-height:1.8}
+  .q-stat{margin-top:6vh;max-width:660px;margin-left:auto;margin-right:auto;text-align:center}
+  .q-num{font-family:"Manrope","Inter",sans-serif;font-size:clamp(48px,8vw,88px);
+    font-weight:800;color:var(--accent);line-height:1;letter-spacing:-1px;
+    font-variant-numeric:tabular-nums;text-shadow:0 4px 30px rgba(230,178,76,.25)}
+  .q-desc{font-size:14.5px;color:rgba(255,255,255,.75);line-height:1.95;margin-top:24px;text-align:justify}
+  .q-desc b{color:var(--accent);font-weight:700}
+  .q-desc .em{color:#fff;font-weight:600}
+  @media(max-width:720px){
+    .question-sec .q{white-space:normal;font-size:24px}
+  }
+
+  /* ===== 数据总览页:左世界热力地图 + 右三卡 ===== */
+  .dashboard{min-height:100vh;padding:5vh clamp(28px,4vw,72px) 6vh;
+    display:flex;flex-direction:column}
+  .dash-head{margin-bottom:26px}
+  .dash-head h2{font-family:"Noto Serif SC","Songti SC",serif;
+    font-size:clamp(26px,3vw,40px);font-weight:700;line-height:1.3;letter-spacing:-.3px;color:#fff}
+  .dash-head .h2-sub{font-size:14px;color:var(--sub);margin-top:8px;line-height:1.7}
+  .dash-grid{flex:1;display:grid;
+    grid-template-columns:1.5fr 1fr;grid-template-rows:auto auto auto;
+    gap:20px}
+  /* 左:世界地图,跨三行 */
+  .dash-map{grid-row:1 / span 3;
+    background:linear-gradient(160deg,rgba(20,26,38,.6),rgba(12,15,22,.7));
+    border:1px solid rgba(255,255,255,.10);
+    border-radius:18px;overflow:hidden;position:relative;display:flex;flex-direction:column;
+    min-height:540px}
+  .dash-map .map-frame{flex:1;position:relative;padding:12px}
+  .dash-map svg{width:100%;height:100%;display:block}
+  .dash-map .cty{stroke:rgba(10,12,16,.6);stroke-width:.3;transition:fill .2s,filter .2s;cursor:default}
+  .dash-map .cty.has:hover{filter:brightness(1.35);stroke:#fff;stroke-width:.6}
+  .dash-map .gtitle{position:absolute;top:16px;left:18px;z-index:3;
+    font-size:12px;letter-spacing:1px;color:rgba(255,255,255,.85);
+    background:rgba(0,0,0,.35);backdrop-filter:blur(6px);padding:6px 12px;border-radius:20px}
+  .dash-map .map-legend{padding:12px 18px;border-top:1px solid rgba(255,255,255,.08);
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+    font-size:11.5px;color:rgba(255,255,255,.62);background:rgba(0,0,0,.22)}
+  .heat-scale{display:flex;align-items:center;gap:0}
+  .heat-scale i{width:22px;height:9px;display:block}
+  .heat-scale i:first-child{border-radius:3px 0 0 3px}
+  .heat-scale i:last-child{border-radius:0 3px 3px 0}
+  /* 地图 tooltip */
+  #map-tip{position:fixed;pointer-events:none;z-index:99;opacity:0;transition:opacity .12s;
+    background:rgba(14,17,22,.96);border:1px solid rgba(255,120,60,.5);border-radius:9px;
+    padding:8px 13px;font-size:12.5px;box-shadow:0 8px 28px rgba(0,0,0,.5)}
+  #map-tip b{color:#ff7a3c;font-size:14px;display:block;margin-bottom:2px}
+  #map-tip .t-row{color:rgba(255,255,255,.7);font-size:11.5px;font-variant-numeric:tabular-nums}
+  /* 右:三张卡片 */
+  .dash-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);
+    border-radius:18px;padding:22px 24px;display:flex;flex-direction:column}
+  .dash-card .dc-title{font-weight:700;font-size:15px;color:#fff;margin-bottom:3px;
+    display:flex;align-items:center;gap:8px}
+  .dash-card .dc-title .no{font-family:"Manrope",sans-serif;font-size:12px;color:var(--accent);
+    border:1px solid rgba(230,178,76,.4);border-radius:6px;padding:1px 7px}
+  .dash-card .dc-sub{font-size:11.5px;color:var(--sub);margin-bottom:14px}
+  /* 语言迷你排行 */
+  .lang-mini .lm{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+  .lang-mini .lm .rk{font-family:"Manrope",sans-serif;font-size:12px;color:var(--accent);width:16px;font-weight:700}
+  .lang-mini .lm .nm{font-size:13px;color:#e1e5ee;width:52px}
+  .lang-mini .lm .bar{flex:1;height:7px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden}
+  .lang-mini .lm .bar i{display:block;height:100%;background:var(--accent);border-radius:4px;width:0;transition:width 1s}
+  .lang-mini .lm .pc{font-size:12px;color:var(--sub);width:42px;text-align:right;font-variant-numeric:tabular-nums}
+  /* 地区排行:炫酷热力条 */
+  .region-rank{display:flex;flex-direction:column;gap:7px}
+  .region-rank .rr{position:relative;display:flex;align-items:center;gap:10px;
+    padding:7px 12px;border-radius:8px;overflow:hidden;
+    background:rgba(255,255,255,.03)}
+  .region-rank .rr .rr-fill{position:absolute;left:0;top:0;bottom:0;width:0;
+    border-radius:8px;opacity:.9;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+  .region-rank .rr .rr-rk{position:relative;font-family:"Manrope",sans-serif;font-weight:800;
+    font-size:12px;color:#fff;width:18px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+  .region-rank .rr .rr-nm{position:relative;flex:1;font-size:13px;color:#fff;font-weight:600;
+    text-shadow:0 1px 3px rgba(0,0,0,.6)}
+  .region-rank .rr .rr-val{position:relative;font-size:12px;color:rgba(255,255,255,.92);
+    font-variant-numeric:tabular-nums;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+  /* 数据解析 */
+  .dash-insight{grid-column:1 / -1}
+  .dash-insight .dc-body{columns:2;column-gap:34px}
+  .dash-insight p{font-size:13px;color:rgba(255,255,255,.75);line-height:1.9;margin:0 0 12px;
+    break-inside:avoid}
+  .dash-insight .em{color:var(--accent);font-weight:600}
+  .dash-insight .em2{color:#ff7a3c;font-weight:600}
+  @media(max-width:900px){
+    .dash-grid{grid-template-columns:1fr;grid-template-rows:none}
+    .dash-map{grid-row:auto;min-height:360px}
+    .dash-insight .dc-body{columns:1}
+  }
+
+  /* ===== 时间章节页(第五页):左三块 + 右解析 ===== */
+  .timepage{min-height:100vh;padding:5vh clamp(28px,4vw,72px) 6vh;
+    display:flex;flex-direction:column}
+  .timepage .dash-head{margin-bottom:22px}
+  .time-grid{flex:1;display:grid;grid-template-columns:1.32fr 1fr;gap:20px;align-items:stretch}
+  .time-left{display:flex;flex-direction:column;gap:20px}
+  .time-block{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);
+    border-radius:18px;padding:20px 22px;display:flex;flex-direction:column}
+  .time-block .tb-title{font-weight:700;font-size:14.5px;color:#fff;margin-bottom:2px;
+    display:flex;align-items:center;gap:8px}
+  .time-block .tb-title .no{font-family:"Manrope",sans-serif;font-size:12px;color:var(--accent);
+    border:1px solid rgba(230,178,76,.4);border-radius:6px;padding:1px 7px}
+  .time-block .tb-sub{font-size:11.5px;color:var(--sub);margin-bottom:12px}
+  .time-block .chartbox{position:relative;height:150px;flex:1;min-height:130px}
+  /* 内容排行(mini) */
+  .topic-mini{display:flex;flex-direction:column;gap:7px}
+  .topic-mini .tm{display:flex;align-items:center;gap:10px}
+  .topic-mini .tm .rk{font-family:"Manrope",sans-serif;font-size:11px;color:var(--accent);width:14px;font-weight:700}
+  .topic-mini .tm .nm{font-size:12.5px;color:#e1e5ee;width:70px;flex:none}
+  .topic-mini .tm .bar{flex:1;height:8px;background:rgba(255,255,255,.07);border-radius:4px;overflow:hidden}
+  .topic-mini .tm .bar i{display:block;height:100%;background:var(--accent);border-radius:4px;width:0;transition:width 1s}
+  .topic-mini .tm .pc{font-size:11.5px;color:var(--sub);width:38px;text-align:right;font-variant-numeric:tabular-nums}
+  /* 昼夜差异对比 */
+  .daynight{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:4px}
+  .dn-col{border-radius:12px;padding:14px 15px;position:relative}
+  .dn-col.day{background:linear-gradient(160deg,rgba(230,178,76,.14),rgba(230,178,76,.04));
+    border:1px solid rgba(230,178,76,.22)}
+  .dn-col.night{background:linear-gradient(160deg,rgba(91,155,213,.16),rgba(91,155,213,.04));
+    border:1px solid rgba(91,155,213,.24)}
+  .dn-col .dn-h{font-size:12px;font-weight:700;letter-spacing:.5px;margin-bottom:2px;display:flex;align-items:center;gap:6px}
+  .dn-col.day .dn-h{color:var(--accent)}
+  .dn-col.night .dn-h{color:#7fb3e8}
+  .dn-col .dn-time{font-size:10.5px;color:var(--sub);margin-bottom:10px}
+  .dn-col .dn-item{display:flex;justify-content:space-between;align-items:baseline;
+    font-size:12px;color:#dfe4ee;padding:4px 0;border-top:1px solid rgba(255,255,255,.06)}
+  .dn-col .dn-item:first-of-type{border-top:none}
+  .dn-col .dn-item b{font-family:"Manrope",sans-serif;font-variant-numeric:tabular-nums;color:#fff}
+  .dn-col .dn-item .up{color:#e0785c}
+  .dn-col .dn-item .down{color:#5b9bd5}
+  .dn-col.day .dn-item .up{color:var(--accent)}
+  .dn-note{margin-top:12px;font-size:11px;line-height:1.65;color:var(--sub);text-indent:0}
+  .dn-note b{color:rgba(255,255,255,.82);font-weight:600}
+  .dn-note .up{color:#e0785c}
+  .dn-note .down{color:#5b9bd5}
+  /* 右:时间解析 */
+  .time-insight{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);
+    border-radius:18px;padding:26px 28px;display:flex;flex-direction:column}
+  .time-insight .dc-title{font-weight:700;font-size:15px;color:#fff;margin-bottom:3px;
+    display:flex;align-items:center;gap:8px}
+  .time-insight .dc-title .no{font-family:"Manrope",sans-serif;font-size:12px;color:var(--accent);
+    border:1px solid rgba(230,178,76,.4);border-radius:6px;padding:1px 7px}
+  .time-insight .dc-sub{font-size:11.5px;color:var(--sub);margin-bottom:16px}
+  .time-insight .ti-lead{font-family:"Noto Serif SC","Songti SC",serif;
+    font-size:15px;font-weight:700;color:#fff;line-height:1.55;margin-bottom:14px}
+  .time-insight .ti-lead .em{color:var(--accent)}
+  .time-insight h4{font-size:12.5px;font-weight:700;color:var(--accent);
+    letter-spacing:.5px;margin:16px 0 6px;display:flex;align-items:center;gap:7px}
+  .time-insight h4::before{content:"";width:14px;height:1px;background:var(--accent)}
+  .time-insight p{font-size:12.5px;color:rgba(255,255,255,.74);line-height:1.85;margin:0 0 10px}
+  .time-insight .em{color:var(--accent);font-weight:600}
+  .time-insight .em2{color:#7fb3e8;font-weight:600}
+  .time-insight .src{margin-top:auto;padding-top:16px;font-size:10.5px;color:rgba(255,255,255,.4);
+    line-height:1.6;border-top:1px solid rgba(255,255,255,.08)}
+  @media(max-width:900px){
+    .time-grid{grid-template-columns:1fr}
+    .daynight{grid-template-columns:1fr 1fr}
+  }
+
+  /* ===== 第六页:国别用途(左上TOP5用途 + 左下案例 + 右解析700字) ===== */
+  .country-page{min-height:100vh;padding:5vh clamp(28px,4vw,72px) 6vh;
+    display:flex;flex-direction:column}
+  .country-page .dash-head{margin-bottom:22px}
+  .cp-grid{flex:1;display:grid;grid-template-columns:1.32fr 1fr;gap:20px;align-items:stretch}
+  .cp-left{display:flex;flex-direction:column;gap:20px}
+  .cp-block{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);
+    border-radius:18px;padding:20px 22px;display:flex;flex-direction:column}
+  .cp-block .cb-title{font-weight:700;font-size:14.5px;color:#fff;margin-bottom:2px;
+    display:flex;align-items:center;gap:8px}
+  .cp-block .cb-title .no{font-family:"Manrope",sans-serif;font-size:12px;color:var(--accent);
+    border:1px solid rgba(230,178,76,.4);border-radius:6px;padding:1px 7px}
+  .cp-block .cb-sub{font-size:11.5px;color:var(--sub);margin-bottom:14px}
+  /* TOP5国家用途 堆叠条 */
+  .use-rows{display:flex;flex-direction:column;gap:13px}
+  .use-row .ur-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .use-row .ur-flag{font-size:16px}
+  .use-row .ur-nm{font-size:13px;color:#fff;font-weight:600}
+  .use-row .ur-tag{font-size:10.5px;color:var(--accent);border:1px solid rgba(230,178,76,.35);
+    border-radius:20px;padding:1px 9px;margin-left:auto}
+  .use-row .ur-bar{display:flex;height:16px;border-radius:5px;overflow:hidden;background:rgba(255,255,255,.05)}
+  .use-row .ur-bar i{height:100%;transition:width 1s cubic-bezier(.2,.8,.2,1);width:0}
+  .use-row .ur-leg{display:flex;flex-wrap:wrap;gap:10px;margin-top:5px;font-size:10.5px;color:var(--sub)}
+  .use-row .ur-leg span{display:flex;align-items:center;gap:4px}
+  .use-row .ur-leg i{width:8px;height:8px;border-radius:2px;display:block}
+  /* 案例卡 */
+  .case-wall{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .case-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.09);
+    border-left:3px solid var(--accent);border-radius:9px;padding:11px 13px}
+  .case-card .cc-h{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+  .case-card .cc-flag{font-size:14px}
+  .case-card .cc-nm{font-size:11.5px;color:#fff;font-weight:600}
+  .case-card .cc-cat{font-size:9.5px;color:var(--accent);margin-left:auto;
+    border:1px solid rgba(230,178,76,.3);border-radius:10px;padding:0 7px}
+  .case-card .cc-q{font-size:11.5px;color:rgba(255,255,255,.7);line-height:1.55;font-style:italic}
+  /* 右:解析700字 */
+  .cp-insight{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);
+    border-radius:18px;padding:26px 28px;display:flex;flex-direction:column}
+  .cp-insight .dc-title{font-weight:700;font-size:15px;color:#fff;margin-bottom:3px;
+    display:flex;align-items:center;gap:8px}
+  .cp-insight .dc-title .no{font-family:"Manrope",sans-serif;font-size:12px;color:var(--accent);
+    border:1px solid rgba(230,178,76,.4);border-radius:6px;padding:1px 7px}
+  .cp-insight .dc-sub{font-size:11.5px;color:var(--sub);margin-bottom:16px}
+  .cp-insight .ti-lead{font-family:"Noto Serif SC","Songti SC",serif;
+    font-size:15px;font-weight:700;color:#fff;line-height:1.55;margin-bottom:14px}
+  .cp-insight .ti-lead .em{color:var(--accent)}
+  .cp-insight h4{font-size:12.5px;font-weight:700;color:var(--accent);
+    letter-spacing:.5px;margin:15px 0 6px;display:flex;align-items:center;gap:7px}
+  .cp-insight h4::before{content:"";width:14px;height:1px;background:var(--accent)}
+  .cp-insight p{font-size:12.5px;color:rgba(255,255,255,.74);line-height:1.85;margin:0 0 10px}
+  .cp-insight .em{color:var(--accent);font-weight:600}
+  .cp-insight .em2{color:#7fb3e8;font-weight:600}
+  .cp-insight .src{margin-top:auto;padding-top:16px;font-size:10.5px;color:rgba(255,255,255,.4);
+    line-height:1.6;border-top:1px solid rgba(255,255,255,.08)}
+  @media(max-width:900px){
+    .cp-grid{grid-template-columns:1fr}
+    .case-wall{grid-template-columns:1fr}
+  }
+
+  /* 引述:单行放大居中(横幅条) */
+  .pull-banner{margin:0 clamp(28px,4vw,72px) 24px;
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+    border-radius:16px;padding:30px 40px;text-align:center}
+  .pull-banner .pb-t{font-family:"Noto Serif SC","Songti SC",serif;
+    font-size:clamp(20px,2.5vw,32px);font-weight:700;line-height:1.4;color:#fff;
+    letter-spacing:.5px;white-space:nowrap}
+  .pull-banner .pb-t .em{color:var(--accent)}
+  @media(max-width:820px){.pull-banner .pb-t{white-space:normal;font-size:20px}}
+
+  /* 引述(旧,保留兼容) */
+  .pull{font-size:24px;font-weight:900;line-height:1.5;text-align:center;padding:50px 6px;letter-spacing:-.3px}
+  .pull .teal-em{color:var(--accent)}
+
+  /* 三连数字 */
+  .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}
+  .trio .t{background:var(--paper);border:1px solid var(--line);border-radius:12px;text-align:center;padding:20px 6px}
+  .trio .t .n{font-size:30px;font-weight:900;color:var(--accent);font-variant-numeric:tabular-nums}
+  .trio .t .l{font-size:11.5px;color:var(--sub);margin-top:6px;line-height:1.4}
+
+  /* ===== 使用方式页:左解析 + 右(数字+图表) ===== */
+  .usage-page{min-height:100vh;padding:2vh clamp(28px,4vw,72px) 6vh;
+    display:flex;flex-direction:column}
+  .usage-grid{flex:1;display:grid;grid-template-columns:1fr 1.05fr;gap:20px;align-items:stretch}
+  /* 左:数据解析800字 */
+  .usage-insight{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);
+    border-radius:18px;padding:26px 30px;display:flex;flex-direction:column}
+  .usage-insight .dc-title{font-weight:700;font-size:15px;color:#fff;margin-bottom:3px;
+    display:flex;align-items:center;gap:8px}
+  .usage-insight .dc-title .no{font-family:"Manrope",sans-serif;font-size:12px;color:var(--accent);
+    border:1px solid rgba(230,178,76,.4);border-radius:6px;padding:1px 7px}
+  .usage-insight .dc-sub{font-size:11.5px;color:var(--sub);margin-bottom:16px}
+  .usage-insight .ti-lead{font-family:"Noto Serif SC","Songti SC",serif;
+    font-size:15.5px;font-weight:700;color:#fff;line-height:1.55;margin-bottom:14px}
+  .usage-insight .ti-lead .em{color:var(--accent)}
+  .usage-insight h4{font-size:12.5px;font-weight:700;color:var(--accent);
+    letter-spacing:.5px;margin:15px 0 6px;display:flex;align-items:center;gap:7px}
+  .usage-insight h4::before{content:"";width:14px;height:1px;background:var(--accent)}
+  .usage-insight p{font-size:12.5px;color:rgba(255,255,255,.74);line-height:1.85;margin:0 0 10px}
+  .usage-insight .em{color:var(--accent);font-weight:600}
+  .usage-insight .em2{color:#e07856;font-weight:600}
+  .usage-insight .src{margin-top:auto;padding-top:16px;font-size:10.5px;color:rgba(255,255,255,.4);
+    line-height:1.6;border-top:1px solid rgba(255,255,255,.08)}
+  /* 右:数字组+图表 */
+  .usage-right{display:flex;flex-direction:column;gap:20px}
+  .usage-right .u-head h2{font-family:"Noto Serif SC","Songti SC",serif;
+    font-size:clamp(22px,2.5vw,32px);font-weight:700;color:#fff;line-height:1.3;margin-bottom:10px}
+  .usage-right .u-head p{font-size:13px;color:rgba(255,255,255,.72);line-height:1.8}
+  .usage-right .u-head .em{color:var(--accent);font-weight:600}
+  .usage-right .u-fig{flex:1;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);
+    border-radius:18px;padding:20px 22px;display:flex;flex-direction:column;min-height:0}
+  .usage-right .u-fig .ft{font-weight:700;font-size:14px;color:#fff;margin-bottom:2px}
+  .usage-right .u-fig .fs{font-size:11.5px;color:var(--sub);margin-bottom:12px}
+  .usage-right .u-fig .chartbox{flex:1;position:relative;min-height:180px}
+  @media(max-width:900px){
+    .usage-grid{grid-template-columns:1fr}
+  }
+
+  /* ===== 深度关系页:顶标题 + 左三观点卡 右我方解读 ===== */
+  .essence-page{min-height:100vh;padding:5vh clamp(28px,4vw,72px) 6vh;
+    display:flex;flex-direction:column}
+  .essence-title{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);
+    border-radius:16px;padding:26px 34px;margin-bottom:20px}
+  .essence-title h2{font-family:"Noto Serif SC","Songti SC",serif;
+    font-size:clamp(24px,3vw,40px);font-weight:700;color:#fff;line-height:1.3;letter-spacing:-.3px}
+  .essence-grid{flex:1;display:grid;grid-template-columns:1fr 1.02fr;gap:20px;align-items:stretch}
+  /* 左:三张观点卡 */
+  .essence-cards{display:flex;flex-direction:column;gap:16px}
+  .ecard{flex:1;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);
+    border-radius:14px;padding:20px 22px;position:relative;display:flex;flex-direction:column;justify-content:center}
+  .ecard::before{content:'"';position:absolute;top:4px;left:16px;font-size:52px;color:var(--accent);opacity:.2;font-family:Georgia,serif}
+  .ecard .eq{font-size:14.5px;line-height:1.68;color:#eef1f6;padding-left:6px;font-weight:500}
+  .ecard .eq .em{color:var(--accent)}
+  .ecard .esrc{font-size:11.5px;color:rgba(255,255,255,.45);margin-top:11px;padding-left:6px;
+    padding-top:9px;border-top:1px solid rgba(255,255,255,.08);line-height:1.5}
+  .ecard .esrc b{color:var(--accent);font-weight:600}
+  /* 右:我方观点解读 */
+  .essence-read{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);
+    border-radius:16px;padding:28px 32px;display:flex;flex-direction:column}
+  .essence-read .er-title{font-weight:700;font-size:15px;color:#fff;margin-bottom:3px;
+    display:flex;align-items:center;gap:8px}
+  .essence-read .er-title .no{font-family:"Manrope",sans-serif;font-size:12px;color:var(--accent);
+    border:1px solid rgba(230,178,76,.4);border-radius:6px;padding:1px 7px}
+  .essence-read .er-sub{font-size:11.5px;color:var(--sub);margin-bottom:16px}
+  .essence-read .ti-lead{font-family:"Noto Serif SC","Songti SC",serif;
+    font-size:16px;font-weight:700;color:#fff;line-height:1.55;margin-bottom:15px}
+  .essence-read .ti-lead .em{color:var(--accent)}
+  .essence-read p{font-size:13px;color:rgba(255,255,255,.76);line-height:1.9;margin:0 0 12px}
+  .essence-read .em{color:var(--accent);font-weight:600}
+  .essence-read .em2{color:#e07856;font-weight:600}
+  @media(max-width:900px){
+    .essence-grid{grid-template-columns:1fr}
+  }
+
+  /* 互动 */
+  .interactive{background:var(--bg-soft);
+    border:1px solid var(--line);border-radius:16px;padding:28px 24px;margin:24px 0;position:relative;overflow:hidden}
+  .interactive::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent)}
+  .interactive h3{text-align:center;color:var(--ink)}
+  .ibar{display:flex;gap:8px;margin:18px 0}
+  #qinput{flex:1;background:#0c0f15;border:1px solid var(--line);border-radius:10px;
+    padding:13px 15px;color:var(--ink);font-size:15px;font-family:inherit;outline:none;transition:border-color .2s}
+  #qinput:focus{border-color:var(--accent)}
+  #qbtn{background:var(--accent);color:#1a1206;border:none;
+    border-radius:10px;padding:0 22px;font-weight:800;font-size:15px;cursor:pointer;white-space:nowrap;transition:background .2s}
+  #qbtn:hover{background:var(--accent-d)}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:6px}
+  .chip{background:#0c0f15;border:1px solid var(--line);border-radius:16px;padding:6px 13px;
+    font-size:12px;color:var(--sub);cursor:pointer;transition:all .2s}
+  .chip:hover{border-color:var(--accent);color:var(--accent)}
+  #qresult{margin-top:20px;opacity:0;transition:opacity .4s;min-height:0}
+  #qresult.show{opacity:1}
+  .res-big{text-align:center;padding:8px 0}
+  .res-big .rn{font-size:clamp(40px,10vw,66px);font-weight:900;color:var(--accent);line-height:1;font-variant-numeric:tabular-nums}
+  .res-big .rl{font-size:14px;color:var(--sub);margin-top:10px;line-height:1.6}
+  .res-topic{text-align:center;font-size:14px;color:#c4cad6;margin-top:12px}
+  .res-topic b{color:var(--accent)}
+  .res-bar{height:8px;background:#0c0f15;border-radius:6px;overflow:hidden;margin:16px 0 6px}
+  .res-bar .f{height:100%;background:var(--accent);width:0;transition:width 1s;border-radius:6px}
+
+  /* ===== 结尾页:左地球 右互动 ===== */
+  .finale-page{min-height:100vh;padding:5vh clamp(28px,4vw,72px) 6vh;
+    display:flex;flex-direction:column;justify-content:center}
+  .finale-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:stretch;max-height:82vh}
+  /* 左:地球 */
+  .finale-globe{background:radial-gradient(ellipse at 50% 40%,rgba(91,155,213,.10),rgba(12,15,22,.5));
+    border:1px solid rgba(255,255,255,.10);border-radius:18px;position:relative;overflow:hidden;
+    display:flex;flex-direction:column;min-height:460px}
+  .finale-globe .fg-title{position:absolute;top:16px;left:20px;z-index:3;
+    font-size:12px;letter-spacing:1px;color:rgba(255,255,255,.75);
+    background:rgba(0,0,0,.32);backdrop-filter:blur(6px);padding:5px 12px;border-radius:20px}
+  .finale-globe canvas,.finale-globe iframe{flex:1;width:100%;display:block}
+  .finale-globe .fg-legend{padding:12px 18px;border-top:1px solid rgba(255,255,255,.08);
+    display:flex;align-items:center;gap:10px;font-size:11px;color:rgba(255,255,255,.55);
+    background:rgba(0,0,0,.2)}
+  .finale-globe .fg-legend .hs{display:flex;gap:0}
+  .finale-globe .fg-legend .hs i{width:18px;height:8px;display:block}
+  /* 右:互动 */
+  .finale-inter{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);
+    border-radius:18px;padding:26px 28px;display:flex;flex-direction:column}
+  .finale-inter .fi-title{font-family:"Noto Serif SC","Songti SC",serif;
+    font-size:clamp(18px,2vw,26px);font-weight:700;color:#fff;line-height:1.35;margin-bottom:8px}
+  .finale-inter .fi-title .em{color:var(--accent)}
+  .finale-inter .fi-sub{font-size:12.5px;color:rgba(255,255,255,.68);line-height:1.7;margin-bottom:16px}
+  .finale-inter .chips{margin-bottom:12px}
+  .finale-inter #qresult{flex:0}
+  .finale-inter .fi-note{margin-top:auto;padding-top:14px;font-size:10.5px;color:rgba(255,255,255,.4);
+    line-height:1.6;border-top:1px solid rgba(255,255,255,.08)}
+  @media(max-width:900px){
+    .finale-grid{grid-template-columns:1fr}
+    .finale-globe{min-height:360px}
+  }
+  @media(max-width:560px){
+    .finale-globe{display:none}
+  }
+
+  footer{padding:48px clamp(28px,4vw,72px) 64px;border-top:1px solid var(--line);margin-top:0}
+  .foot-inner{max-width:1200px;margin:0 auto}
+  .foot-head{display:flex;align-items:center;gap:16px;justify-content:center;margin-bottom:30px}
+  .foot-head .foot-line{flex:1;height:1px;background:rgba(255,255,255,.18)}
+  .foot-head .foot-title{font-family:"Noto Serif SC","Songti SC",serif;
+    font-size:16px;font-weight:700;color:rgba(255,255,255,.9);letter-spacing:2px;white-space:nowrap}
+  .foot-rows{display:flex;flex-direction:column;gap:16px}
+  .foot-row{display:grid;grid-template-columns:110px 1fr;gap:24px;align-items:baseline}
+  .foot-row .foot-k{font-size:12.5px;font-weight:700;color:var(--accent);letter-spacing:1px;
+    text-align:right;padding-top:1px}
+  .foot-row .foot-v{font-size:12.5px;color:rgba(255,255,255,.62);line-height:1.85}
+  /* 引用文献:多列铺开,充分利用整幅宽度 */
+  .foot-row .foot-v.refs{columns:2;column-gap:40px}
+  .foot-row .foot-v .ref{display:block;padding-left:14px;position:relative;margin-bottom:6px;break-inside:avoid}
+  .foot-row .foot-v .ref::before{content:"";position:absolute;left:2px;top:9px;
+    width:4px;height:4px;border-radius:50%;background:rgba(230,178,76,.5)}
+  @media(max-width:900px){
+    .foot-row .foot-v.refs{columns:1}
+  }
+  @media(max-width:640px){
+    .foot-row{grid-template-columns:1fr;gap:5px}
+    .foot-row .foot-k{text-align:left}
+  }
+
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .7s,transform .7s}
+  .reveal.in{opacity:1;transform:none}
+</style>
+</head>
+<body>
+<div id="sitebg"></div>
+<div id="map-tip"><b></b><div class="t-row"></div></div>
+<div id="progress"></div>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="hero-bg"></div>
+  <aside class="hero-card">
+    <div class="hero-inner">
+      <h1><span class="line1">人机对话时代</span><span class="line2">我们到底在和 <span class="mk">AI</span> 聊什么？</span></h1>
+      <div class="h1-en">What Are We Really Talking About With AI?</div>
+      <p class="lead">从深夜的一行报错，到写不出的情书；从异国的翻译求助，到无人诉说的心事——当 AI 悄然长进日常，它究竟扮演着怎样的角色？我们分析了 <span class="em">84 万次</span>真实的人机对话，试图在这些未经修饰的提问里，读出这个时代最朴素、也最私密的答案。</p>
+      <div class="readmeta">
+        <span class="dot"></span>
+        <span>本文共计 <b>约 4,700 字</b>，预计阅读 <b>12 分钟</b></span>
+      </div>
+    </div>
+  </aside>
+  <div class="scroll-hint">向下滚动 ↓</div>
+</header>
+
+<!-- ① 引言 -->
+<section class="intro reveal">
+  <!-- 左:毛玻璃卡片(序言 + 正文) -->
+  <div class="intro-left">
+    <div class="intro-glass">
+      <div class="sec-title">序 言</div>
+      <div class="intro-text">
+        <p>一句 <span class="em">“你养龙虾了吗”</span>，正在成为当下跨越年龄、职业的新式日常问候。被大家称作 “龙虾” 的自主智能体工具 OpenClaw，早已跳出程序员的小众圈层，演变为席卷全民的数字风潮：职场白领愿意花上百元找人代为部署，律师、医生将它纳入日常工作工具，年过七旬的老人也会托晚辈帮忙安装；2026 年 3 月 6 日，深圳腾讯大厦一场免费部署活动，近千名上班族、老人、孩子排起长队；电商平台上，专门提供安装调试服务的新兴副业一夜遍地开花。</p>
+        <p>热潮之下，AI 早已不再只是实验室里的技术产品。普通人借智能体搭建完整的单人商业链路，对冲激烈职场竞争带来的淘汰焦虑；地方产业政策将这类自主智能体纳入未来产业扶持规划；成熟统一的数字平台生态，进一步降低了普通人拥抱 AI 的门槛。当智能对话、自主代理工具深度嵌入普通人谋生、创业、生活的每一处场景，我们不得不重新审视——</p>
+        <div class="intro-highlight">人人都在拥抱 AI 的对话时代，<br><span class="mk">我们到底在和 AI 聊什么？</span></div>
+      </div>
+    </div>
+  </div>
+  <!-- 右:两组轮播配图 -->
+  <div class="intro-right">
+    <div class="imgfig">
+      <div class="carousel" data-interval="3200">
+        <div class="slide on"><img src="cover/intro/tx1.jpg" alt="腾讯大厦部署活动现场1"></div>
+        <div class="slide"><img src="cover/intro/tx2.jpg" alt="腾讯大厦部署活动现场2"></div>
+        <div class="slide"><img src="cover/intro/tx3.jpg" alt="腾讯大厦部署活动现场3"></div>
+        <div class="slide"><img src="cover/intro/tx4.jpg" alt="腾讯大厦部署活动现场4"></div>
+        <div class="slide"><img src="cover/intro/tx5.jpg" alt="腾讯大厦部署活动现场5"></div>
+        <div class="dots"></div>
+      </div>
+      <div class="imgcap">深圳腾讯大厦的免费部署活动现场</div>
+    </div>
+    <div class="imgfig">
+      <div class="carousel" data-interval="3600">
+        <div class="slide on"><img src="cover/intro/ec1.jpg" alt="代装龙虾副业1"></div>
+        <div class="slide"><img src="cover/intro/ec2.jpg" alt="代装龙虾副业2"></div>
+        <div class="slide"><img src="cover/intro/ec3.jpg" alt="代装龙虾副业3"></div>
+        <div class="dots"></div>
+      </div>
+      <div class="imgcap">电商平台上涌现的「代装龙虾」副业</div>
+    </div>
+  </div>
+</section>
+
+<!-- ② 核心问题 -->
+<section class="question-sec">
+  <div class="wrap reveal">
+    <div class="q serif">在 AI 已经长进生活的今天，我们和它，到底是什么关系？</div>
+    <div class="sub">是工具？是助手？是伙伴？还是一面镜子？<br>数据，或许比我们的直觉更诚实。</div>
+    <div class="q-stat">
+      <div class="q-num" id="qStatNum">837,989</div>
+      <p class="q-desc">本文从公开数据集中获取了 <b>837,989</b> 段来自全球 <b>130+</b> 国家与地区、人与 AI 之间<span class="em">未经修饰的真实对话</span>（所分析内容均已脱敏处理）。以此为切口，探索在人机对话时代，人与 AI 的关系。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ③ 数据总览:世界热力地图 + 语言/地区排行 + 数据解析 -->
+<section class="dashboard reveal">
+  <div class="dash-head">
+    <h2>一场属于全人类的对话</h2>
+    <div class="h2-sub">84 万段对话来自全球 130+ 国家与地区——地图上，颜色越红，代表那里的人用得越多。</div>
+  </div>
+  <div class="dash-grid">
+    <!-- 左:世界热力地图 -->
+    <div class="dash-map">
+      <div class="map-frame"><svg id="worldMap" preserveAspectRatio="xMidYMid meet"></svg></div>
+      <div class="map-legend">
+        <span>使用量</span>
+        <span class="heat-scale">
+          <i style="background:#243040"></i><i style="background:#6b2f1f"></i>
+          <i style="background:#a5391f"></i><i style="background:#d24a22"></i>
+          <i style="background:#ff6a3c"></i><i style="background:#ff9a5c"></i>
+        </span>
+        <span>低 → 高（越红使用量越大 · 灰色为无数据）</span>
+      </div>
+    </div>
+    <!-- 右上:语言排行 -->
+    <div class="dash-card">
+      <div class="dc-title"><span class="no">01</span>使用语言 · TOP 5</div>
+      <div class="dc-sub">占全部对话比例</div>
+      <div class="lang-mini" id="langMini"></div>
+    </div>
+    <!-- 右中:地区排行(炫酷热力条) -->
+    <div class="dash-card">
+      <div class="dc-title"><span class="no">02</span>使用地区 · TOP 10</div>
+      <div class="dc-sub">条越长越红 = 使用量越大</div>
+      <div class="region-rank" id="regionRank"></div>
+    </div>
+    <!-- 底部通栏:数据解析(双列,300字+) -->
+    <div class="dash-card dash-insight">
+      <div class="dc-title"><span class="no">03</span>数据解析</div>
+      <div class="dc-sub" style="margin-bottom:16px">从地理与语言两个维度，读懂这场全球对话的版图</div>
+      <div class="dc-body">
+        <p>地图上最灼热的三块，是<span class="em2">美国（20.4%）、俄罗斯（13.6%）与中国（12.1%）</span>——它们合计贡献了近半数对话，构成全球 AI 使用的第一梯队。这三个国家分别代表了三种典型路径：美国是技术与产品的原发地，俄罗斯是被制裁与信息环境倒逼出的高需求市场，而中国则展现出庞大人口基数下惊人的技术接纳速度。</p>
+        <p>但真正值得注意的，是那条被主流叙事忽略的<span class="em">长尾</span>。印度、埃及、菲律宾、印度尼西亚、巴西……这些常被视作「数字边缘」的国家，正以远超预期的热情涌入。AI 的版图，远比想象中更「全球南方」——它并非发达世界的专属玩具，而正在成为发展中地区弯道追赶的杠杆。当一位开罗的学生和一位硅谷的工程师使用同一个模型时，技术鸿沟第一次以如此低的门槛被拉平。</p>
+        <p>语言维度则揭示了另一重真相：尽管英语仍以 <span class="em">57.1%</span> 占据主导，但<span class="em2">高达 42.9% 的对话并非英文</span>。中文（14.2%）、俄语（10.4%）紧随其后，法语、西班牙语、阿拉伯语各据一席。这意味着 AI 早已越过「英语工具」的边界，成为一种真正跨越语言与文化的通用基础设施——每一种母语，都在其中找到了自己的位置。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 数据章节C:时间(第五页整版) -->
+<section class="timepage reveal">
+  <div class="dash-head">
+    <h2>AI 的一天，是怎样度过的？</h2>
+    <div class="h2-sub">把每段对话按用户所在国家换算成<b>当地时间</b>，看它在一天里如何起伏、在昼夜之间聊些什么。</div>
+  </div>
+  <div class="time-grid">
+    <!-- 左侧三块 -->
+    <div class="time-left">
+      <!-- 块1:24h频率 -->
+      <div class="time-block">
+        <div class="tb-title"><span class="no">01</span>24 小时使用频率分布</div>
+        <div class="tb-sub">对话量占比（用户本地时间）· 高峰集中在白天工作时段</div>
+        <div class="chartbox"><canvas id="clockChart"></canvas></div>
+      </div>
+      <!-- 块2:内容排行 -->
+      <div class="time-block">
+        <div class="tb-title"><span class="no">02</span>AI 对话内容主要有哪些</div>
+        <div class="tb-sub">21.2 万段对话首轮提问分类 · 编程断层第一</div>
+        <div class="topic-mini" id="topicMini"></div>
+      </div>
+      <!-- 块3:昼夜差异 -->
+      <div class="time-block">
+        <div class="tb-title"><span class="no">03</span>白天 vs 夜晚，聊的内容不同</div>
+        <div class="tb-sub">对比早 7 点–晚 6 点 与 晚 6 点–次日 7 点的内容构成</div>
+        <div class="daynight">
+          <div class="dn-col day">
+            <div class="dn-h">☀ 白天 55.0%</div>
+            <div class="dn-time">07:00 – 18:00</div>
+            <div class="dn-item"><span>学习 / 解释</span><b>11.1% <span class="up">↑</span></b></div>
+            <div class="dn-item"><span>翻译 / 语言</span><b>3.2% <span class="up">↑</span></b></div>
+            <div class="dn-item"><span>编程 / 技术</span><b>52.2%</b></div>
+            <div class="dn-item"><span>写作 / 创作</span><b>18.3%</b></div>
+          </div>
+          <div class="dn-col night">
+            <div class="dn-h">☾ 夜晚 45.0%</div>
+            <div class="dn-time">18:00 – 次日 07:00</div>
+            <div class="dn-item"><span>数学 / 计算</span><b>1.6% <span class="up">↑</span></b></div>
+            <div class="dn-item"><span>角色扮演</span><b>10.6% <span class="up">↑</span></b></div>
+            <div class="dn-item"><span>编程 / 技术</span><b>52.8%</b></div>
+            <div class="dn-item"><span>学习 / 解释</span><b>9.5% <span class="down">↓</span></b></div>
+          </div>
+        </div>
+        <div class="dn-note">数值为该时段内各话题的<b>占比</b>；<span class="up">↑</span>/<span class="down">↓</span> 表示相较另一时段的升降。其中「数学 / 计算」夜间占比虽仅 1.6%，但较白天（1.2%）相对陡升约 <b>三成</b>。</div>
+      </div>
+    </div>
+    <!-- 右侧:数据解析(数据新闻叙事体) -->
+    <div class="time-insight">
+      <div class="dc-title"><span class="no">04</span>数据解析</div>
+      <div class="dc-sub">当我们把 84 万段对话摊在时间轴上，AI 的一天浮现出来</div>
+
+      <div class="ti-lead">如果说 AI 有「作息」，那它过的<span class="em">是一张标准的打工人时间表</span>。</div>
+
+      <p>把每段对话按用户所在地换算成当地时间后，热度曲线在清晨苏醒、于<span class="em">上午 10 点至下午 17 点</span>抵达顶峰，白天（7–18 点）独占全天 <span class="em">55%</span> 的对话；被反复浪漫化的深夜时段（22–4 点）却只贡献约 <span class="em">21%</span>，低于均匀分布的应有水平。这条曲线并非孤证——流量监测机构 SimilarWeb 发现 ChatGPT 的工作日访问量比周末高出近 <span class="em">50%</span>，而 Anthropic 干脆把 Claude 的负载高峰直接定义为「工作日办公时段」，并据此推出错峰优惠。AI 的繁忙，与人类的上班打卡精准同步。</p>
+
+      <h4>白昼与深夜，是两套不同的心事</h4>
+      <p>但真正耐人寻味的，藏在昼夜的裂缝里。白天的对话更「正经」：学习解释、翻译等信息型需求占比更高，与办公、课堂场景严丝合缝。<span class="em2">而当夜幕落下，对话的气质悄然转向</span>——「数学/计算」的夜间占比虽然绝对值不高（1.6%），却较白天（1.2%）相对陡升约 <span class="em2">三成</span>，这与教育研究的观察高度一致：皮尤研究中心（Pew, 2024）发现 26% 的美国青少年已用 ChatGPT 完成作业，两年间翻倍；新加坡 CNA 的调查更显示 63% 的中学生借 AI 求解数学题。深夜亮起的，多是一盏盏赶作业的台灯。</p>
+      <p>与此同时，<span class="em2">「角色扮演」类对话在夜间攀上全天最高点</span>。当白日的任务逐一退场，人们才在夜色的掩护下，向 AI 敞开一点想象、扮演与陪伴——这是本数据集观察到的一处微妙规律。</p>
+
+      <h4>它反驳了一个流行的浪漫想象</h4>
+      <p>综合来看，数据温和却坚定地反驳了「AI 是深夜孤独者情感树洞」的叙事。OpenAI 与哈佛大学 David Deming 团队 2025 年的联合研究（《How People Use ChatGPT》）给出更硬的佐证：实用指导、信息查询与写作三类合计占近 <span class="em">80%</span>，而「关系与情感倾诉」仅占 <span class="em">1.9%</span>。即便在最私密的深夜，AI 的第一身份依旧是<span class="em">生产力工具</span>；只不过夜色，为这台工具悄悄镀上了一层微弱、却真实的人情味。</p>
+
+      <div class="src">数据来源：WildChat-1M（本文自有分析，21.2 万段样本）；Chatterji, Cunningham, Deming et al.《How People Use ChatGPT》OpenAI/NBER 2025；SimilarWeb、Anthropic 使用数据 2025；Pew Research Center 2024；CNA Talking Point 2025。</div>
+    </div>
+  </div>
+</section>
+
+<!-- 数据章节F:国别差异(第六页整版) -->
+<section class="country-page reveal">
+  <div class="dash-head">
+    <h2>同一个 AI，不同的「国民性」</h2>
+    <div class="h2-sub">当我们拆开各国数据，AI 在不同文化里，呈现出截然不同的面孔——有人拿它写代码，有人拿它造梦。</div>
+  </div>
+  <div class="cp-grid">
+    <!-- 左列 -->
+    <div class="cp-left">
+      <!-- 左上:TOP5国家用途 -->
+      <div class="cp-block">
+        <div class="cb-title"><span class="no">01</span>TOP 5 国家的 AI 用途结构</div>
+        <div class="cb-sub">各国对话中主要话题的构成比例</div>
+        <div class="use-rows" id="useRows"></div>
+      </div>
+      <!-- 左下:各国真实案例 -->
+      <div class="cp-block">
+        <div class="cb-title"><span class="no">02</span>他们都在问些什么 · 真实案例</div>
+        <div class="cb-sub">来自数据集的脱敏真实提问，一窥各国的使用习性</div>
+        <div class="case-wall" id="caseWall"></div>
+      </div>
+    </div>
+    <!-- 右:数据解析700字 -->
+    <div class="cp-insight">
+      <div class="dc-title"><span class="no">03</span>数据解析</div>
+      <div class="dc-sub">同一个模型，为何在不同国境内长出不同的模样</div>
+
+      <div class="ti-lead">一个耐人寻味的事实是：AI 的用途，几乎是一面<span class="em">映照各国经济与文化处境的镜子</span>。</div>
+
+      <p>把 TOP5 国家并置观察，一条清晰的分野浮现出来：<span class="em">东亚是极致的「效率派」</span>。中国的对话里编程占 35.5%、日本更高达 55.8%、中国香港 44.6%——它们几乎把 AI 当作纯粹的生产力引擎。这与 Anthropic《经济指数》地理报告（2026）的发现一致：软件工程在几乎所有国家都是第一大用途，且一国的 AI 使用强度与人均 GDP 呈强正相关。东亚成熟的软件产业与升学压力，把 AI 稳稳按在了「工具」的位置上。</p>
+
+      <h4>美国：全球唯一的「造梦中心」</h4>
+      <p>相形之下，<span class="em2">美国是个异类</span>。编程（25.7%）之外，它的「角色扮演」占比高达 <span class="em2">15.9%</span>，是所有国家中最突出的——人们在这里不只让 AI 干活，更让它扮演、陪伴、共同虚构。这与美国旺盛的娱乐消费文化相互印证：Common Sense Media 2025 年调查显示，72% 的美国青少年用过 AI 伴侣。不过需要谨慎——皮尤研究提醒，青少年首要用途仍是查信息与作业，「陪伴」更像是一股被媒体放大的显著暗流，而非主流。</p>
+
+      <h4>俄罗斯与「全球南方」：被需求推着走</h4>
+      <p>俄罗斯以 13.6% 的对话量高居第二，母语俄语占主导，折射出在特定信息环境下被倒逼出的旺盛需求。而放眼更广，真正的增长故事发生在「全球南方」：OpenAI 披露印度已成 ChatGPT 全球第二大市场、最大的学生用户群，其编程类提问约为全球中位数的三倍。斯坦福《AI Index 2026》亦指出，采纳率最高的是新加坡、阿联酋等国，而技术原发地美国的民众采纳率仅排第 24 位——「开发第一、使用第二十四」的错位，本身就是一则寓言。</p>
+
+      <p>当然，这面镜子也映出隐忧。学界警告 AI 可能<span class="em">加剧而非弥合数字与语言鸿沟</span>：Helm 等（2024）指出语言技术仅充分服务全球约 3% 的强势语言，非英语使用者正面临潜在的「认知不正义」。</p>
+
+      <div class="src">数据来源：WildChat-1M（本文自有分析）；Anthropic Economic Index（Geography）2026；Stanford HAI《AI Index》2025 & 2026；OpenAI / Sam Altman 2026；Common Sense Media 2025；Pew Research Center；Helm et al., Ethics and Information Technology 2024。</div>
+    </div>
+  </div>
+</section>
+
+<!-- 金句横幅(单行放大居中) -->
+<div class="pull-banner reveal">
+  <div class="pb-t">人们打开 AI，多数时候不是为了被陪伴，而是为了<span class="em">把活干完</span>。</div>
+</div>
+
+<!-- 数据章节E:使用方式(整版·左解析 右数字+图) -->
+<section class="usage-page reveal">
+  <div class="usage-grid">
+    <!-- 左:数据解析800字 -->
+    <div class="usage-insight">
+      <div class="dc-title"><span class="no">01</span>数据解析</div>
+      <div class="dc-sub">当我们数清每段对话的来回，一种关系的形状浮现出来</div>
+
+      <div class="ti-lead">人和 AI 之间，更像一场场<span class="em">「一问一答」的快闪</span>，而非促膝长谈。</div>
+
+      <p>把 84 万段对话逐一数清来回，结果令人意外地干脆：<span class="em">超过六成（60.4%）的对话只有一轮</span>——用户抛出问题、拿到答案、随即关掉窗口，平均每段对话仅 <span class="em">2.2 轮</span>，能聊到十轮以上的不足 3%。这并非孤例：WildChat 数据集原论文（Zhao et al., ICLR 2024）对全库百万级对话的统计同样显示平均约 2.5 轮、近六成为单轮；横向看，LMSYS-Chat-1M 平均仅 2.02 轮、ShareGPT 3.51 轮，对话式 AI 的交互普遍短促。</p>
+
+      <h4>这是一种「交易型」关系，而非「陪伴型」</h4>
+      <p>传播学中的 CASA 范式（Reeves & Nass，《The Media Equation》1996）指出，人会不自觉地把社交规则套用到机器上——但即便带着这份社交本能，人们与 AI 的对话依旧如此简短，恰恰说明<span class="em2">工具属性彻底压倒了关系属性</span>。它更接近一次「查词典」或「问路」：目的明确、即用即走，而非需要经营与投入的情感联结。OpenAI 与哈佛 2025 年的报告（《How People Use ChatGPT》）亦印证：询问（Asking）与执行（Doing）合计近九成，而个人反思、娱乐、陪伴（Expressing）仅占 11%。</p>
+
+      <h4>短，不等于浅薄，而是「效率最优」</h4>
+      <p>值得澄清的是，对话轮数少，并不意味着人机关系冷漠或体验糟糕。CHI 2024 的一项研究（Huang et al.）发现一个反直觉的事实：<span class="em">对话越长，用户满意度并不越高</span>——对事实型、简单的问题，增加轮数反而拖累体验，只有高度开放性的话题才真正受益于多轮深聊。因此，「一轮即走」对绝大多数实用型查询而言，本就是最高效的解法，而非敷衍。</p>
+
+      <h4>与「陪伴型」产品的分野</h4>
+      <p>这条「短对话」曲线，恰恰把通用助手与专门的陪伴型 AI 区分开来。以陪伴为卖点的 Replika、Character.AI，单次会话动辄十几分钟、日均使用时长可达一到两小时，用户主动经营一段「关系」；而在 ChatGPT 这样的通用工具上，人们的诉求是解决问题，不是建立联结。同一项技术，因产品定位不同，长出了两种截然不同的互动形态——这也提醒我们：<span class="em2">「人和 AI 的关系」从来不是单一答案</span>，它取决于人带着什么目的走近它。</p>
+
+      <p>于是，一幅清晰的关系图景浮现：<span class="em">AI 更像一把随取随用的瑞士军刀，而非一位需要陪伴的朋友</span>。人们信任它能一次性把活干完，这份「用完即走」的干脆，正是它作为生产力工具最真实的勋章——高效、可靠、不必寒暄，问完即走，下次再来。</p>
+
+      <div class="src">数据来源：WildChat-1M（本文自有分析，基于 84 万段子集）；Zhao et al.《WildChat》ICLR 2024（arXiv:2405.01470）；Reeves & Nass《The Media Equation》1996；OpenAI/NBER《How People Use ChatGPT》2025；Huang et al., CHI EA 2024；Replika / Character.AI 行业使用数据 2025。</div>
+    </div>
+    <!-- 右:标题+数字+图表 -->
+    <div class="usage-right">
+      <div class="u-head">
+        <h2>六成对话，问完一句就走</h2>
+        <p>如果是「陪伴」，对话该是绵长的。但 <span class="em">60.4% 的对话只有一轮</span>——提问、得到答案、关掉。这是一种彻底「用完即走」的快餐式关系，平均每段对话仅 <span class="em">2.2 轮</span>。</p>
+      </div>
+      <div class="trio">
+        <div class="t"><div class="n" data-c="60.4" data-suf="%">0</div><div class="l">只聊 1 轮<br>问完就走</div></div>
+        <div class="t"><div class="n" data-c="2.2" data-suf="">0</div><div class="l">平均轮数</div></div>
+        <div class="t"><div class="n" data-c="2.9" data-suf="%">0</div><div class="l">聊到 10 轮+<br>极少数</div></div>
+      </div>
+      <div class="u-fig">
+        <div class="ft">对话轮数分布</div>
+        <div class="fs">轮数越多越罕见，绝大多数止步第一轮</div>
+        <div class="chartbox"><canvas id="turnChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+
+<!-- ④ 深度解读:关系的本质 -->
+<section class="essence-page reveal">
+  <div class="essence-title">
+    <h2>那么，这究竟是一种什么样的关系？</h2>
+  </div>
+  <div class="essence-grid">
+    <!-- 左:三张观点卡 -->
+    <div class="essence-cards">
+      <div class="ecard">
+        <div class="eq">人们正越来越多地把 ChatGPT 当作一个「<span class="em">思考的伙伴</span>」（thinking partner），而非单纯执行命令的工具。</div>
+        <div class="esrc"><b>OpenAI & David Deming（哈佛）</b>《How People Are Using ChatGPT》，NBER 工作论文，2025；基于 150 万段对话，约 70% 为非工作用途</div>
+      </div>
+      <div class="ecard">
+        <div class="eq">通用 AI 正成为一种「<span class="em">反思性的技术镜像</span>」——用户把它构建为镜子、伴侣与导师，在与它的对话中照见自己的欲望与不安。</div>
+        <div class="esrc"><b>《AI as the mirror, mate, and mentor》</b>，Nature: Humanities and Social Sciences Communications，2026</div>
+      </div>
+      <div class="ecard">
+        <div class="eq">聊天机器人提供的是「<span class="em">没有付出的亲密幻觉</span>」（the illusion of intimacy without the demands）——它看似共情，但 there is nobody home（里面没有人）。</div>
+        <div class="esrc"><b>Sherry Turkle（MIT 社会学家）</b>，"Artificial Intimacy" 研究，2024–2025</div>
+      </div>
+    </div>
+    <!-- 右:我方观点解读 -->
+    <div class="essence-read">
+      <div class="ti-lead">我们认为，人与 AI 的关系，本质上是一场<span class="em">「非对称的亲密」</span>——你倾注了真实，而对面空无一人。</div>
+
+      <p>把这份数据从头看到尾，一个矛盾始终挥之不去：它高频、功利、用完即走，分明是一把趁手的工具；可总有一股暗流，让人忍不住向它倾诉、与它共谋一场虚构。工具与伙伴，这两张面孔并不冲突——它们恰恰构成了这段关系最真实的底色。</p>
+
+      <p>我们更愿意把 AI 理解为<span class="em">一面「会说话的镜子」</span>。当你向它提问，你其实是在把自己的困惑、欲望与孤独，投射到一个永远耐心、永不评判的界面上；它给出的回答，很大程度上是你自身的语言与思维被重新整理后的回声。人们以为在和「它」对话，实则是在一种被托举的安全感里，和另一个自己对话。这正是它令人上瘾的地方——它满足了被倾听的渴望，却<span class="em2">免除了真实关系里必须付出的代价</span>：不必担心被辜负，不必顾及对方的情绪，也不必承担被看穿后的羞耻。</p>
+
+      <p>但也正因如此，我们对这段关系保持一份清醒的警惕。「没有付出的亲密」是舒适的，却也是失重的——它可能悄悄抬高我们对真实关系的不耐烦，让我们习惯了那个有求必应、从不让人失望的对话者，转而对现实中笨拙、迟疑、会犯错的人失去耐心。当越来越多的情感需求被一个「里面没有人」的系统温柔接住，我们究竟是被治愈了，还是被更深地隔离了？</p>
+
+      <p>所以，与其追问「AI 是不是我们的朋友」，我们更想说：<span class="em">AI 是一种前所未有的关系容器</span>。它盛放什么，取决于走近它的人带着怎样的目的与孤独。对大多数人，它始终是那把高效的铲子；而对一部分人，它已成了深夜里唯一亮着的窗口。工具还是伙伴，从来不是 AI 的属性，而是<span class="em">我们自己的选择与投射</span>。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 金句横幅(单行放大居中) -->
+<div class="pull-banner reveal">
+  <div class="pb-t">今天它是一把铲子，但已经有人，开始拿它<span class="em">造梦</span>。</div>
+</div>
+
+<!-- ⑤ 结尾:左地球 右互动 -->
+<section class="finale-page reveal">
+  <div class="finale-grid">
+    <!-- 左:桌面3D地球(iframe,装饰) -->
+    <div class="finale-globe">
+      <iframe src="globe/index.html" title="3D 地球" loading="lazy"
+        style="flex:1;width:100%;border:0;background:transparent"></iframe>
+      <div class="fg-legend">
+        <span>拖动旋转 · 滚轮缩放 · 自动旋转中</span>
+      </div>
+    </div>
+    <!-- 右:全球同问互动 -->
+    <div class="finale-inter">
+      <div class="fi-title">你问过的问题，<span class="em">全球有多少人和你一样？</span></div>
+      <div class="fi-sub">输入一句你曾经问过 AI 的话（中英文皆可），我们在 21 万段真实对话里，为你估算出全世界的「同问者」。</div>
+      <div class="chips" id="chips"></div>
+      <div class="ibar">
+        <input id="qinput" placeholder="例如：帮我写一段 Python 代码 / write a story…" />
+        <button id="qbtn">检测</button>
+      </div>
+      <div id="qresult"></div>
+      <div class="fi-note">估算方法：将你的问题按同一套多语言关键词规则归入话题，再用该话题在 21.2 万抽样中的<b>真实占比</b>线性外推至全量 84 万段。结果为同类型对话的量级估算，非逐字精确匹配。</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="foot-inner">
+    <div class="foot-head">
+      <span class="foot-line"></span>
+      <span class="foot-title">附录 · 数据与方法</span>
+      <span class="foot-line"></span>
+    </div>
+    <div class="foot-rows">
+      <div class="foot-row">
+        <div class="foot-k">数据集</div>
+        <div class="foot-v">allenai/WildChat-1M（Zhao et al.，康奈尔大学 & 艾伦人工智能研究所，ICLR 2024，arXiv:2405.01470，ODC-BY 许可）</div>
+      </div>
+      <div class="foot-row">
+        <div class="foot-k">引用文献</div>
+        <div class="foot-v refs">
+          <span class="ref">Chatterji, Cunningham, Deming et al.《How People Use ChatGPT》(OpenAI/NBER, 2025)</span>
+          <span class="ref">《AI as the Mirror, Mate, and Mentor》(Nature HSSC, 2026)</span>
+          <span class="ref">Sherry Turkle "Artificial Intimacy" (MIT, 2024–2025)</span>
+          <span class="ref">Reeves & Nass《The Media Equation》(1996)</span>
+          <span class="ref">Huang et al. (CHI EA, 2024)</span>
+          <span class="ref">Anthropic Economic Index · Geography (2026)</span>
+          <span class="ref">Stanford HAI《AI Index》(2025 & 2026)</span>
+          <span class="ref">Pew Research Center (2024)</span>
+          <span class="ref">Common Sense Media (2025)</span>
+          <span class="ref">Helm et al. (Ethics and Information Technology, 2024)</span>
+        </div>
+      </div>
+      <div class="foot-row">
+        <div class="foot-k">分析时间</div>
+        <div class="foot-v">2026 年 6–7 月；对话数据覆盖时间跨度 2023.04 – 2024.04。</div>
+      </div>
+      <div class="foot-row">
+        <div class="foot-k">数据分析方法</div>
+        <div class="foot-v">以 polars 全量流式读取 837,989 段对话，做地域 / 语言 / 时段 / 轮数分析；随机抽样 212,274 段做话题与内容深度分类；按用户所在国时区换算为本地时间（主要国家近似，未计夏令时）。话题分类基于多语言关键词规则，存在误差，约 48% 对话因高度多样或私人化未能归类，仅作趋势判断。原始数据已脱敏，引用样本经二次人工去标识化，不指向任何个人。</div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+const D = {"total": 837989, "turns_total": 837989, "one_turn_pct": 60.4, "avg_turn": 2.2, "non_en_pct": 42.9, "hour_pct": [3.46, 2.77, 2.28, 1.8, 1.46, 1.45, 1.65, 2.15, 3.03, 4.38, 5.38, 5.68, 5.11, 5.34, 5.94, 6.1, 6.16, 5.81, 5.17, 5.1, 5.26, 5.2, 4.94, 4.38], "night_pct": 21.1, "peak_hour": 16, "topics": [["编程/技术", 28.11], ["写作/创作", 9.99], ["学习/解释", 5.41], ["角色扮演", 4.72], ["翻译/语言", 1.65], ["商业/营销", 1.13], ["生活/建议", 0.94], ["数学/计算", 0.68], ["情感/陪伴", 0.26], ["图像/绘画", 0.21]], "unclass": 46.9, "coding_est": 23.6, "roleplay_est": 4.0, "langs": [["English", 57.1], ["Chinese", 14.2], ["Russian", 10.4], ["French", 3.2], ["Spanish", 2.4], ["German", 2.0], ["Arabic", 1.4], ["Portuguese", 1.2]], "countries_geo": [{"country": "United States", "lat": 39.8, "lon": -98.6, "count": 170520, "share": 20.37, "avg_turn": 1.95, "top_lang": "English", "top_topics": [["编程", 25.7], ["角色扮演", 15.9], ["写作", 12.2]], "peak_hour": 20}, {"country": "Russia", "lat": 61.5, "lon": 105.3, "count": 113881, "share": 13.61, "avg_turn": 2.48, "top_lang": "Russian", "top_topics": [["编程", 20.9], ["写作", 11.5], ["学习", 2.4]], "peak_hour": 15}, {"country": "China", "lat": 35.9, "lon": 104.2, "count": 101156, "share": 12.09, "avg_turn": 2.54, "top_lang": "Chinese", "top_topics": [["编程", 35.5], ["学习", 10.3], ["写作", 8.1]], "peak_hour": 16}, {"country": "Hong Kong", "lat": 22.3, "lon": 114.2, "count": 46955, "share": 5.61, "avg_turn": 1.99, "top_lang": "English", "top_topics": [["编程", 44.6], ["学习", 6.2], ["写作", 6.1]], "peak_hour": 16}, {"country": "United Kingdom", "lat": 55.4, "lon": -3.4, "count": 30808, "share": 3.68, "avg_turn": 2.25, "top_lang": "English", "top_topics": [["编程", 31.2], ["写作", 14.2], ["学习", 5.5]], "peak_hour": 19}, {"country": "Germany", "lat": 51.2, "lon": 10.5, "count": 28975, "share": 3.46, "avg_turn": 1.85, "top_lang": "German", "top_topics": [["编程", 30.4], ["写作", 6.8], ["学习", 2.4]], "peak_hour": 17}, {"country": "France", "lat": 46.2, "lon": 2.2, "count": 26065, "share": 3.11, "avg_turn": 2.17, "top_lang": "English", "top_topics": [["编程", 18.4], ["写作", 3.9], ["角色扮演", 2.0]], "peak_hour": 14}, {"country": "Japan", "lat": 36.2, "lon": 138.3, "count": 17567, "share": 2.1, "avg_turn": 2.11, "top_lang": "English", "top_topics": [["编程", 55.8], ["学习", 4.6], ["写作", 4.6]], "peak_hour": 16}, {"country": "India", "lat": 20.6, "lon": 79.0, "count": 16676, "share": 1.99, "avg_turn": 2.93, "top_lang": "English", "top_topics": [["编程", 27.4], ["写作", 12.6], ["学习", 7.1]], "peak_hour": 14}, {"country": "Canada", "lat": 56.1, "lon": -106.3, "count": 16389, "share": 1.96, "avg_turn": 2.61, "top_lang": "English", "top_topics": [["编程", 23.0], ["写作", 15.5], ["学习", 7.3]], "peak_hour": 22}, {"country": "Egypt", "lat": 26.8, "lon": 30.8, "count": 14310, "share": 1.71, "avg_turn": 2.68, "top_lang": "English", "top_topics": [["编程", 17.8], ["写作", 6.4], ["学习", 4.1]], "peak_hour": 22}, {"country": "Singapore", "lat": 1.35, "lon": 103.8, "count": 13401, "share": 1.6, "avg_turn": 2.11, "top_lang": "English", "top_topics": [["编程", 47.0], ["学习", 7.0], ["写作", 6.5]], "peak_hour": 16}, {"country": "Taiwan", "lat": 23.7, "lon": 121.0, "count": 11927, "share": 1.43, "avg_turn": 1.53, "top_lang": "English", "top_topics": [["编程", 72.0], ["学习", 2.7], ["写作", 2.1]], "peak_hour": 16}, {"country": "Brazil", "lat": -14.2, "lon": -51.9, "count": 11621, "share": 1.39, "avg_turn": 2.29, "top_lang": "Portuguese", "top_topics": [["编程", 10.1], ["写作", 3.3], ["学习", 1.0]], "peak_hour": 18}, {"country": "DR Congo", "lat": -4.0, "lon": 21.8, "count": 9874, "share": 1.18, "avg_turn": 2.01, "top_lang": "French", "top_topics": [["编程", 10.9], ["商业", 0.9], ["写作", 0.8]], "peak_hour": null}, {"country": "Philippines", "lat": 12.9, "lon": 121.8, "count": 9293, "share": 1.11, "avg_turn": 2.71, "top_lang": "English", "top_topics": [["写作", 36.3], ["编程", 14.4], ["学习", 5.1]], "peak_hour": 22}, {"country": "Italy", "lat": 41.9, "lon": 12.6, "count": 8432, "share": 1.01, "avg_turn": 2.55, "top_lang": "Italian", "top_topics": [["编程", 26.1], ["写作", 5.4], ["学习", 4.0]], "peak_hour": 17}, {"country": "Vietnam", "lat": 14.1, "lon": 108.3, "count": 8184, "share": 0.98, "avg_turn": 2.63, "top_lang": "Vietnamese", "top_topics": [["编程", 21.8], ["写作", 4.1], ["学习", 2.2]], "peak_hour": 10}, {"country": "Australia", "lat": -25.3, "lon": 133.8, "count": 7846, "share": 0.94, "avg_turn": 2.84, "top_lang": "English", "top_topics": [["编程", 20.9], ["写作", 14.4], ["学习", 8.9]], "peak_hour": 14}, {"country": "Iran", "lat": 32.4, "lon": 53.7, "count": 7157, "share": 0.86, "avg_turn": 2.7, "top_lang": "English", "top_topics": [["编程", 18.9], ["写作", 6.4], ["学习", 5.2]], "peak_hour": 14}, {"country": "Poland", "lat": 51.9, "lon": 19.1, "count": 6264, "share": 0.75, "avg_turn": 2.82, "top_lang": "Polish", "top_topics": [["编程", 26.9], ["写作", 4.1], ["学习", 3.2]], "peak_hour": 20}, {"country": "Ukraine", "lat": 48.4, "lon": 31.2, "count": 6098, "share": 0.73, "avg_turn": 2.72, "top_lang": "English", "top_topics": [["编程", 14.8], ["写作", 9.8], ["学习", 2.6]], "peak_hour": 17}, {"country": "South Korea", "lat": 35.9, "lon": 127.8, "count": 5849, "share": 0.7, "avg_turn": 2.89, "top_lang": "Korean", "top_topics": [["编程", 26.3], ["学习", 4.8], ["写作", 2.8]], "peak_hour": 17}, {"country": "Spain", "lat": 40.5, "lon": -3.7, "count": 5805, "share": 0.69, "avg_turn": 2.62, "top_lang": "Spanish", "top_topics": [["编程", 17.9], ["写作", 5.9], ["学习", 2.2]], "peak_hour": 16}, {"country": "Mexico", "lat": 23.6, "lon": -102.6, "count": 5298, "share": 0.63, "avg_turn": 2.11, "top_lang": "English", "top_topics": [["写作", 19.3], ["编程", 15.0], ["学习", 3.3]], "peak_hour": 21}, {"country": "Romania", "lat": 45.9, "lon": 24.97, "count": 5106, "share": 0.61, "avg_turn": 2.29, "top_lang": "English", "top_topics": [["写作", 43.4], ["编程", 6.5], ["翻译", 3.0]], "peak_hour": null}, {"country": "Saudi Arabia", "lat": 23.9, "lon": 45.1, "count": 4980, "share": 0.6, "avg_turn": 3.28, "top_lang": "English", "top_topics": [["编程", 14.4], ["写作", 9.1], ["学习", 7.0]], "peak_hour": 14}, {"country": "New Zealand", "lat": -40.9, "lon": 174.9, "count": 4329, "share": 0.52, "avg_turn": 2.21, "top_lang": "English", "top_topics": [["写作", 25.1], ["编程", 16.3], ["学习", 3.5]], "peak_hour": null}, {"country": "Indonesia", "lat": -0.8, "lon": 113.9, "count": 4325, "share": 0.52, "avg_turn": 2.98, "top_lang": "Indonesian", "top_topics": [["编程", 17.1], ["写作", 3.5], ["学习", 2.2]], "peak_hour": 9}, {"country": "Israel", "lat": 31.0, "lon": 34.9, "count": 3804, "share": 0.45, "avg_turn": 1.73, "top_lang": "English", "top_topics": [["编程", 64.9], ["角色扮演", 6.0], ["写作", 2.6]], "peak_hour": 2}, {"country": "Malaysia", "lat": 4.2, "lon": 101.98, "count": 3558, "share": 0.43, "avg_turn": 2.37, "top_lang": "English", "top_topics": [["编程", 29.3], ["翻译", 18.9], ["学习", 7.9]], "peak_hour": 21}, {"country": "Pakistan", "lat": 30.4, "lon": 69.3, "count": 3102, "share": 0.37, "avg_turn": 2.4, "top_lang": "English", "top_topics": [["编程", 17.2], ["写作", 12.9], ["学习", 7.4]], "peak_hour": 16}, {"country": "Argentina", "lat": -38.4, "lon": -63.6, "count": 3100, "share": 0.37, "avg_turn": 2.96, "top_lang": "Spanish", "top_topics": [["编程", 18.8], ["角色扮演", 3.0], ["写作", 2.1]], "peak_hour": null}, {"country": "Belgium", "lat": 50.5, "lon": 4.5, "count": 2344, "share": 0.28, "avg_turn": 2.13, "top_lang": "English", "top_topics": [["写作", 27.9], ["编程", 16.7], ["学习", 3.3]], "peak_hour": null}, {"country": "Nigeria", "lat": 9.1, "lon": 8.7, "count": 2050, "share": 0.24, "avg_turn": 1.84, "top_lang": "English", "top_topics": [["写作", 43.6], ["编程", 22.9], ["学习", 4.2]], "peak_hour": 1}, {"country": "Portugal", "lat": 39.4, "lon": -8.2, "count": 2007, "share": 0.24, "avg_turn": 3.83, "top_lang": "English", "top_topics": [["编程", 19.9], ["学习", 5.7], ["写作", 5.5]], "peak_hour": null}, {"country": "Colombia", "lat": 4.6, "lon": -74.3, "count": 1727, "share": 0.21, "avg_turn": 3.75, "top_lang": "Spanish", "top_topics": [["编程", 22.1], ["角色扮演", 2.0], ["数学", 1.1]], "peak_hour": null}, {"country": "Sweden", "lat": 60.1, "lon": 18.6, "count": 1683, "share": 0.2, "avg_turn": 2.59, "top_lang": "English", "top_topics": [["编程", 28.5], ["写作", 7.2], ["生活", 3.2]], "peak_hour": 11}, {"country": "United Arab Emirates", "lat": 23.4, "lon": 53.8, "count": 1659, "share": 0.2, "avg_turn": 2.46, "top_lang": "English", "top_topics": [["写作", 18.8], ["编程", 17.3], ["学习", 6.9]], "peak_hour": 14}, {"country": "Finland", "lat": 61.9, "lon": 25.7, "count": 1604, "share": 0.19, "avg_turn": 3.1, "top_lang": "English", "top_topics": [["编程", 19.0], ["学习", 7.9], ["写作", 7.4]], "peak_hour": null}, {"country": "Greece", "lat": 39.1, "lon": 21.8, "count": 1513, "share": 0.18, "avg_turn": 2.46, "top_lang": "English", "top_topics": [["编程", 13.4], ["写作", 8.4], ["学习", 3.5]], "peak_hour": null}, {"country": "Switzerland", "lat": 46.8, "lon": 8.2, "count": 1361, "share": 0.16, "avg_turn": 2.8, "top_lang": "English", "top_topics": [["编程", 21.8], ["写作", 8.0], ["学习", 6.3]], "peak_hour": 16}, {"country": "Thailand", "lat": 15.9, "lon": 100.99, "count": 1234, "share": 0.15, "avg_turn": 2.92, "top_lang": "English", "top_topics": [["编程", 16.9], ["写作", 11.8], ["学习", 8.9]], "peak_hour": 14}, {"country": "Kazakhstan", "lat": 48.0, "lon": 66.9, "count": 1215, "share": 0.15, "avg_turn": 2.42, "top_lang": "Russian", "top_topics": [["编程", 22.8], ["写作", 8.6], ["角色扮演", 4.5]], "peak_hour": null}, {"country": "South Africa", "lat": -30.6, "lon": 22.9, "count": 1190, "share": 0.14, "avg_turn": 3.0, "top_lang": "English", "top_topics": [["写作", 19.3], ["编程", 15.3], ["学习", 8.1]], "peak_hour": 11}, {"country": "Denmark", "lat": 56.3, "lon": 9.5, "count": 1186, "share": 0.14, "avg_turn": 2.8, "top_lang": "English", "top_topics": [["编程", 30.1], ["写作", 7.2], ["学习", 5.0]], "peak_hour": null}, {"country": "Norway", "lat": 60.5, "lon": 8.5, "count": 1103, "share": 0.13, "avg_turn": 1.95, "top_lang": "English", "top_topics": [["写作", 29.4], ["编程", 15.5], ["学习", 4.2]], "peak_hour": null}, {"country": "Czechia", "lat": 49.8, "lon": 15.5, "count": 973, "share": 0.12, "avg_turn": 2.73, "top_lang": "Czech", "top_topics": [["编程", 27.4], ["学习", 2.2], ["商业", 2.2]], "peak_hour": null}, {"country": "Bangladesh", "lat": 23.7, "lon": 90.4, "count": 973, "share": 0.12, "avg_turn": 2.93, "top_lang": "English", "top_topics": [["编程", 22.9], ["写作", 17.6], ["学习", 6.9]], "peak_hour": null}, {"country": "Austria", "lat": 47.5, "lon": 14.6, "count": 940, "share": 0.11, "avg_turn": 2.41, "top_lang": "English", "top_topics": [["编程", 13.1], ["写作", 12.7], ["学习", 5.6]], "peak_hour": null}, {"country": "Chile", "lat": -35.7, "lon": -71.5, "count": 915, "share": 0.11, "avg_turn": 1.81, "top_lang": "Spanish", "top_topics": [["编程", 10.9], ["商业", 4.0], ["学习", 1.6]], "peak_hour": null}, {"country": "Ireland", "lat": 53.4, "lon": -8.2, "count": 674, "share": 0.08, "avg_turn": 3.61, "top_lang": "English", "top_topics": [["编程", 24.3], ["学习", 6.4], ["角色扮演", 5.8]], "peak_hour": null}], "interactive": {"total_q": 209501, "topic_total": {"其他": 101323, "编程": 57649, "学习": 10510, "写作": 20855, "角色扮演": 9595, "绘画": 390, "生活": 1925, "情感": 603, "翻译": 3500, "商业": 1830, "数学": 1321}, "keywords": {"face": 25528, "detailed": 25419, "scene": 25014, "called": 24468, "line": 24439, "image": 24251, "english": 24219, "prompt": 24157, "below": 23846, "color": 23817, "background": 23799, "specific": 23715, "beautiful": 23500, "follow": 23489, "woman": 23454, "filled": 23442, "blue": 23380, "setting": 22948, "structure": 22861, "expression": 22856, "task": 22746, "natural": 22674, "reach": 22663, "hands": 22560, "environment": 22550, "separate": 22469, "field": 22441, "women": 22422, "soft": 22363, "window": 22351, "imagine": 22327, "fire": 22254, "warm": 22133, "digital": 22130, "coffee": 22125, "lines": 22089, "spirit": 22080, "concept": 22039, "images": 22031, "focused": 22007, "determination": 21989, "sitting": 21975, "formatting": 21968, "playful": 21938, "depth": 21916, "prompts": 21842, "realistic": 21837, "japanese": 21834, "painting": 21754, "feelings": 21742, "cute": 21735, "beauty": 21716, "atmosphere": 21691, "shop": 21665, "chaos": 21623, "camera": 21531, "landscape": 21519, "styles": 21504, "vibrant": 21480, "square": 21457, "essence": 21437, "concepts": 21433, "tail": 21424, "captivating": 21401, "classic": 21359, "amidst": 21329, "guidelines": 21308, "composition": 21300, "delicate": 21289, "mood": 21285, "elegant": 21284, "distinct": 21244, "captured": 21217, "artwork": 21201, "enemies": 21158, "generator": 21155, "fallen": 21126, "hint": 21125, "colorful": 21097, "adhere": 21088, "emphasizing": 21069, "streaming": 21044, "generative": 21041, "capturing": 21041, "sophisticated": 21036, "william": 21027, "decor": 21025, "horizontal": 21024, "vertical": 21020, "lens": 21013, "wooden": 20999, "illustration": 20987, "novels": 20986, "sunlight": 20965, "varying": 20965, "midjourney": 20957, "tables": 20949, "lake": 20931, "smoke": 20930, "realization": 20928, "iconic": 20919, "cozy": 20889, "battlefield": 20883, "blending": 20872, "timeless": 20862, "imagery": 20846, "photography": 20843, "joyful": 20839, "vintage": 20836, "reminiscent": 20830, "collar": 20829, "visualize": 20810, "halo": 20810, "bravery": 20809, "tones": 20793, "unreal": 20785, "comma": 20780, "photographic": 20773, "beans": 20768, "fluffy": 20768, "leonardo": 20762, "shallow": 20749, "sculpture": 20716, "paperwork": 20707, "porcelain": 20706, "vinci": 20699, "compositions": 20686, "sipping": 20679, "bookshelf": 20670, "spartan": 20667, "wagging": 20665, "aromatic": 20660, "steaming": 20660, "nikon": 20658, "portraits": 20658, "grassy": 20657, "niji": 20654, "leica": 20652, "teacups": 20647, "armchairs": 20639, "wegman": 20637, "like": 16582, "time": 15187, "just": 13918, "after": 11614, "name": 11373, "first": 10612, "being": 10199, "well": 9694, "even": 9419, "were": 9329, "know": 9104, "long": 9069, "text": 8765, "story": 8718, "before": 8664, "something": 8253, "following": 8159, "back": 8085, "world": 7996, "take": 7839, "right": 7495, "both": 7432, "always": 7391, "good": 7364, "find": 7300, "going": 7108, "still": 6996, "work": 6991, "start": 6895, "best": 6851, "short": 6788, "down": 6713, "data": 6513, "based": 6381, "life": 6335, "must": 6301, "because": 6282, "sure": 6268, "people": 6265, "response": 6236, "code": 6178, "come": 6163, "little": 6139, "same": 6117, "every": 6075, "characters": 6022, "next": 5968, "else": 5962, "made": 5925, "part": 5923, "used": 5893, "true": 5877, "think": 5875, "school": 5779, "really": 5714, "keep": 5711, "full": 5676, "another": 5626, "high": 5609, "however": 5600, "within": 5549, "together": 5489, "never": 5478, "during": 5471, "everything": 5397, "list": 5383, "number": 5363, "look": 5251, "main": 5236, "girl": 5213, "making": 5168, "dialogue": 5163, "message": 5153, "anything": 5143, "natsuki": 5112, "information": 5111, "feel": 5075, "things": 5040, "great": 5027, "support": 5022, "including": 5010, "home": 5009, "value": 5007, "last": 4941, "years": 4895, "having": 4882, "head": 4845, "eyes": 4840, "hand": 4819, "show": 4779, "sayori": 4769, "possible": 4764, "system": 4729, "water": 4727, "since": 4722, "open": 4718, "better": 4708, "body": 4698, "script": 4694, "room": 4688, "might": 4672, "year": 4635, "monika": 4614, "love": 4581, "title": 4559, "away": 4549, "content": 4547, "doing": 4545, "call": 4539, "human": 4519, "those": 4500, "unique": 4485, "looking": 4467, "word": 4464, "getting": 4459, "family": 4452, "class": 4443, "yuri": 4418, "clubroom": 4411, "once": 4404, "tell": 4370, "user": 4368, "power": 4364, "important": 4363, "answer": 4361, "game": 4357, "point": 4347, "everyone": 4342, "found": 4331, "taking": 4260, "doesn": 4215, "understand": 4214, "already": 4210, "change": 4184, "baby": 4176, "wait": 4170, "language": 4147, "okay": 4122, "strong": 4105, "thank": 4097, "remember": 4089, "side": 4070, "three": 4055, "left": 4054, "character": 4049, "order": 4046, "looks": 4027, "literature": 4014, "current": 4006, "until": 3983, "question": 3979, "today": 3975, "person": 3968, "send": 3948, "chatgpt": 3940, "free": 3923, "state": 3921, "check": 3892, "sense": 3884, "process": 3881, "trying": 3846, "focus": 3839, "black": 3837, "hope": 3829, "friends": 3827, "club": 3827, "hair": 3783, "stay": 3774, "moment": 3766, "function": 3765, "young": 3759, "care": 3735, "self": 3733, "become": 3731, "feeling": 3726, "idea": 3711, "light": 3701, "close": 3699, "takes": 3682, "given": 3679, "control": 3671, "hello": 3647, "friend": 3642, "instead": 3641, "against": 3639, "experience": 3633, "known": 3616, "finally": 3614, "writing": 3613, "though": 3593, "inside": 3587, "small": 3583, "group": 3579, "result": 3571, "able": 3569, "didn": 3550, "step": 3543, "future": 3541, "course": 3530, "model": 3526, "second": 3515, "seen": 3515, "keywords": 3512, "read": 3506, "false": 3498, "level": 3498, "continue": 3495, "kind": 3485, "maybe": 3466, "working": 3459, "needs": 3440, "ever": 3439, "input": 3438, "coming": 3434, "asked": 3433, "book": 3427, "means": 3426, "string": 3394, "action": 3392, "white": 3392, "quickly": 3387, "role": 3376, "case": 3374, "soon": 3369, "others": 3363, "towards": 3349, "mind": 3339, "wrong": 3285, "various": 3284, "date": 3282, "whole": 3279, "mean": 3278, "ready": 3277, "similar": 3275, "deep": 3261, "public": 3260, "python": 3259, "believe": 3244, "late": 3233, "rest": 3227, "meeting": 3226, "position": 3224, "makes": 3217, "pain": 3204, "started": 3187, "design": 3186, "team": 3184, "times": 3183, "explain": 3178, "base": 3177, "house": 3175, "large": 3165, "later": 3165, "play": 3159, "series": 3156, "knowledge": 3151, "someone": 3150, "post": 3148, "reason": 3134, "starts": 3126, "test": 3115, "voice": 3099, "eine": 3099, "months": 3092, "sorry": 3085, "space": 3083, "suddenly": 3083, "despite": 3080, "discussion": 3080, "format": 3079, "break": 3078, "thought": 3074, "stop": 3069, "move": 3066, "meet": 3060, "hear": 3058, "simple": 3052, "situation": 3039, "said": 3034, "talk": 3028, "night": 3027, "named": 3019, "share": 3014, "done": 3010, "player": 2992, "output": 2989, "above": 2989, "para": 2988, "belly": 2985, "file": 2983, "yeah": 2975, "door": 2971, "seems": 2969, "matter": 2966, "previous": 2964, "alright": 2961, "least": 2958, "often": 2954, "questions": 2933, "understanding": 2932, "plan": 2924, "nothing": 2920, "present": 2905, "range": 2899, "original": 2893, "https": 2887, "detail": 2885, "throughout": 2875, "potential": 2868, "events": 2867, "further": 2865, "final": 2859, "table": 2856, "sich": 2854, "goes": 2853, "social": 2851, "points": 2850, "sound": 2839, "none": 2838, "happened": 2836, "along": 2832, "html": 2819, "days": 2793, "error": 2791, "nature": 2787, "einer": 2786, "research": 2785, "version": 2782, "giving": 2780, "comes": 2776, "actually": 2776, "past": 2769, "enough": 2763, "length": 2740, "longer": 2737, "phone": 2733, "special": 2725, "hold": 2724, "ensure": 2719, "anyone": 2705, "created": 2700, "thing": 2689, "problem": 2689, "across": 2683, "bring": 2682, "auch": 2682, "starting": 2682, "ability": 2678, "creating": 2677, "development": 2677, "creative": 2674, "almost": 2665, "history": 2661, "personal": 2659, "company": 2659, "members": 2657, "holding": 2651, "folgenden": 2636, "pregnant": 2634}}, "examples": {"编程/技术": ["can you write a lua script for a function that takes two arguments, first is a list of items, and the second is the item", "make a web browser that just loads https://scherb96.github.io/index.html", "make a web browser that just loads \"https://scherb96.github.io/index.html\"", "how do i create an app that uses the GPT API?", "C# httpwebrequest 中用CookieContainer 发送cookie,并且接收cookie的代码", "帮我基于html+vue+elementui写一个页面，是一个和机器人对话的聊天室，样式有科技感，点击发送消息后发送按钮变为一个有loading效果的图标并且不可再发送消息，除非机器人返回信息，然后还要兼容pc和手机端", "使用雅可比迭代法或高斯-赛德尔迭代法对下列方程组进行求解 10x(1)-x(2)-2x(3)=7.2 -x(1)+10x(2)-2x(3)=8.3 -x(1)-x(2)+5x(3)=4.2 给出python代码", "in godot i have array with arrays. how to access the values of the first nested array? script"], "写作/创作": ["write me a 1,000 word blog post on trump's indictment", "input = Write a story about Bob temperature=0.1", "Write a story about Bob.", "Напиши рассказ про Виталика который получил маленькую зарплату используя только букву г.", "write a literature review in apa reference stype, aims to comprehensively explore and synthesize available evidence on R", "Make a fake article about young Matthew Broderick advises teenage girls plus add their names about friendship, crushes, ", "Как можно назвать жуткий, нагнетающий саундтрек для уровня 3 из закулисья? Уровень выглядит как электрическая станция со", "Write a story about Jotaro Kujo and DIO using their Stands to fight each other."], "学习/解释": ["how to reset roland mc-707.", "亚马逊商品详情页面上的 Best Sellers Rank 有时候有 有时候没有， 这是什么原因", "软件重启后 httpwebrequest 会不一样 是什么原因", "有人说如何正确地讨论问题，避免争吵，是有人为此写了一本书的，叫《罗伯特议事原则》，总结起来主要分为三点： 1、不得进行人身攻击； 2、不得质疑他人动机———因为他人动机不可证，论证动机偏题且毫无意义； 3、讨论应就事论事，以解决当前待解决问", "What is the best way to do day trading from 100 dollars?", "what is the best business to do with 1000 canadian dollars", "What is the connection between Bayes Theorem and Barney the dinosaur? Rate using a scale of 1 to 10 your confidence that", "what is wo dong le"]}};
+
+/* ===== 工具 ===== */
+function animNum(el,target,dur,fmt){
+  let st=null;
+  function step(ts){if(!st)st=ts;const p=Math.min((ts-st)/dur,1);const e=1-Math.pow(1-p,3);
+    el.textContent=fmt(target*e);if(p<1)requestAnimationFrame(step);}
+  requestAnimationFrame(step);
+}
+/* 进度条 */
+addEventListener('scroll',()=>{
+  const h=document.documentElement;const sc=h.scrollTop/(h.scrollHeight-h.clientHeight);
+  document.getElementById('progress').style.width=(sc*100)+'%';
+});
+/* reveal */
+const rio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');rio.unobserve(e.target)}}),{threshold:.15});
+document.querySelectorAll('.reveal').forEach(el=>rio.observe(el));
+
+/* 数字滚动触发 */
+const nio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){
+  const t=e.target;
+  if(t.id==='qStatNum')animNum(t,D.total,1600,v=>Math.round(v).toLocaleString());
+  if(t.classList.contains('n')&&t.dataset.c){const suf=t.dataset.suf||'';animNum(t,parseFloat(t.dataset.c),1200,v=>v.toFixed(1)+suf);}
+  nio.unobserve(t);
+}}),{threshold:.4});
+const qStat=document.getElementById('qStatNum');if(qStat)nio.observe(qStat);
+document.querySelectorAll('.trio .n').forEach(n=>nio.observe(n));
+
+const _np=document.getElementById('nightP');if(_np)_np.textContent=D.night_pct+'%';
+const _rp=document.getElementById('rpEst');if(_rp)_rp.textContent=D.roleplay_est+' 万段';
+const _un=document.getElementById('unclassNote');if(_un)_un.textContent=`注：另有约 ${D.unclass}% 的对话因高度私人化或话题零散未能归类——这恰恰说明 AI 已渗透进生活的每个缝隙。`;
+
+/* 内容排行(第五页块2 mini,TOP6) */
+(function(){
+  const box=document.getElementById('topicMini');
+  if(!box)return;
+  const top=D.topics.slice(0,6);const max=top[0][1];
+  top.forEach((t,i)=>{
+    const w=(t[1]/max*100).toFixed(1);
+    const el=document.createElement('div');el.className='tm';
+    el.innerHTML=`<span class="rk">${i+1}</span><span class="nm">${t[0]}</span>`+
+      `<span class="bar"><i data-w="${w}"></i></span><span class="pc">${t[1]}%</span>`;
+    box.appendChild(el);
+  });
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){
+    box.querySelectorAll('.bar i').forEach(b=>b.style.width=b.dataset.w+'%');io.unobserve(e.target);}}),{threshold:.3});
+  io.observe(box);
+})();
+
+/* ===== Chart 配置 ===== */
+Chart.defaults.font.family="'PingFang SC',sans-serif";
+Chart.defaults.color="#8b93a3";Chart.defaults.font.size=12;
+const GRID='rgba(255,255,255,.05)';
+const AMBER='#e6b24c', COOL='#5b9bd5', CORAL='#e07856';
+// 琥珀单色阶梯(深→浅) 供同质柱状渐变
+function amberRamp(n){const out=[];for(let i=0;i<n;i++){const l=62-(i/(n-1||1))*30;out.push(`hsl(40,72%,${l}%)`);}return out;}
+
+/* ===== 引言页图片轮播 ===== */
+document.querySelectorAll('.carousel').forEach(car=>{
+  const slides=[...car.querySelectorAll('.slide')];
+  const dotsBox=car.querySelector('.dots');
+  if(slides.length<=1)return;
+  let cur=0;
+  slides.forEach((s,i)=>{
+    const d=document.createElement('i');if(i===0)d.classList.add('on');
+    d.addEventListener('click',()=>go(i,true));
+    dotsBox.appendChild(d);
+  });
+  const dots=[...dotsBox.children];
+  const interval=parseInt(car.dataset.interval)||3200;
+  let timer=null;
+  function go(n,manual){
+    slides[cur].classList.remove('on');dots[cur].classList.remove('on');
+    cur=(n+slides.length)%slides.length;
+    slides[cur].classList.add('on');dots[cur].classList.add('on');
+    if(manual)reset();
+  }
+  function next(){go(cur+1);}
+  function reset(){clearInterval(timer);timer=setInterval(next,interval);}
+  reset();
+  car.addEventListener('mouseenter',()=>clearInterval(timer));
+  car.addEventListener('mouseleave',reset);
+});
+
+/* ===== 世界热力地图 (离线SVG choropleth,越红=用得越多) ===== */
+(function(){
+  const svg=document.getElementById('worldMap');
+  if(!svg||!window.MAPDATA)return;
+  const M=window.MAPDATA;
+  svg.setAttribute('viewBox',M.viewBox);
+  // 热力配色:无数据=冷灰;有数据按 r(0-1) 从暗红→亮橙
+  function heatColor(r){
+    // r: 0..1 (已sqrt压缩)。低值偏暗红,高值亮橙
+    const h=18-r*6;            // 色相 18(橙红)→12
+    const s=55+r*40;           // 饱和 55→95
+    const l=22+r*40;           // 亮度 22→62
+    return `hsl(${h},${s}%,${l}%)`;
+  }
+  const NODATA='#222834';
+  const tip=document.getElementById('map-tip');
+  let frag='';
+  for(const iso in M.paths){
+    const u=M.usage[iso];
+    const fill=u?heatColor(u.r):NODATA;
+    const cls=u?'cty has':'cty';
+    frag+=`<path class="${cls}" data-iso="${iso}" d="${M.paths[iso]}" fill="${fill}" style="opacity:0"></path>`;
+  }
+  svg.innerHTML=frag;
+  // 逐个淡入(有数据的先亮)
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){
+    const paths=svg.querySelectorAll('path');
+    paths.forEach((p,i)=>{setTimeout(()=>{p.style.transition='opacity .5s';p.style.opacity=p.classList.contains('has')?'1':'.5';}, p.classList.contains('has')?Math.random()*400:600);});
+    io.unobserve(e.target);}}),{threshold:.2});
+  io.observe(svg);
+  // tooltip
+  svg.addEventListener('mousemove',e=>{
+    const t=e.target;
+    if(t.tagName==='path'&&t.dataset.iso){
+      const u=M.usage[t.dataset.iso];
+      if(u){
+        tip.innerHTML=`<b>${u.cn}</b><div class="t-row">对话量 ${(u.count/10000).toFixed(1)} 万 · 占比 ${u.share}%</div>`;
+        tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px';tip.style.opacity=1;
+      }else tip.style.opacity=0;
+    }else tip.style.opacity=0;
+  });
+  svg.addEventListener('mouseleave',()=>tip.style.opacity=0);
+})();
+
+/* 语言迷你排行 TOP5 */
+(function(){
+  const box=document.getElementById('langMini');
+  if(!box)return;
+  const top=D.langs.slice(0,5);const max=top[0][1];
+  top.forEach((l,i)=>{
+    const w=(l[1]/max*100).toFixed(1);
+    const el=document.createElement('div');el.className='lm';
+    el.innerHTML=`<span class="rk">${i+1}</span><span class="nm">${l[0]}</span>`+
+      `<span class="bar"><i data-w="${w}"></i></span><span class="pc">${l[1]}%</span>`;
+    box.appendChild(el);
+  });
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){
+    box.querySelectorAll('.bar i').forEach(b=>b.style.width=b.dataset.w+'%');io.unobserve(e.target);}}),{threshold:.3});
+  io.observe(box);
+})();
+
+/* 地区排行 TOP10 (炫酷热力条:条越长越红=用得越多) */
+(function(){
+  const box=document.getElementById('regionRank');
+  if(!box||!D.countries_geo)return;
+  const CN={'United States':'美国','China':'中国','Russia':'俄罗斯','Japan':'日本','Hong Kong':'中国香港','Singapore':'新加坡','United Kingdom':'英国','Germany':'德国','India':'印度','Canada':'加拿大','France':'法国','Egypt':'埃及'};
+  const arr=D.countries_geo.slice().sort((a,b)=>b.count-a.count).slice(0,10);
+  const max=arr[0].count;
+  function heat(r){const h=18-r*6,s=60+r*35,l=30+r*22;return `hsl(${h},${s}%,${l}%)`;}
+  arr.forEach((c,i)=>{
+    const r=c.count/max;const w=(r*100).toFixed(1);
+    const el=document.createElement('div');el.className='rr';
+    el.innerHTML=`<span class="rr-fill" data-w="${w}" style="background:linear-gradient(90deg,${heat(r)},${heat(r*0.7)})"></span>`+
+      `<span class="rr-rk">${i+1}</span><span class="rr-nm">${CN[c.country]||c.country}</span>`+
+      `<span class="rr-val">${(c.count/10000).toFixed(1)}万</span>`;
+    box.appendChild(el);
+  });
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){
+    box.querySelectorAll('.rr-fill').forEach((f,i)=>setTimeout(()=>f.style.width=f.dataset.w+'%',i*70));io.unobserve(e.target);}}),{threshold:.3});
+  io.observe(box);
+})();
+
+/* 时钟:冷蓝(时间语义,克制) */
+const hours=[...Array(24).keys()].map(h=>h+'时');
+new Chart(document.getElementById('clockChart'),{type:'line',
+  data:{labels:hours,datasets:[{data:D.hour_pct,fill:true,backgroundColor:'rgba(91,155,213,.12)',borderColor:COOL,borderWidth:2.5,tension:.4,pointRadius:0,pointHoverRadius:4,pointHoverBackgroundColor:COOL}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.y+'%'}}},
+    scales:{x:{grid:{display:false},border:{display:false},ticks:{maxTicksLimit:12}},y:{grid:{color:GRID},border:{display:false},ticks:{callback:v=>v+'%'}}}}});
+
+/* 话题排行:琥珀单色阶梯(仅在存在rankBox时渲染) */
+const rb=document.getElementById('rankBox');
+if(rb){
+  const RAMP=amberRamp(D.topics.length);
+  const maxT=D.topics[0][1];
+  D.topics.forEach((t,i)=>{const w=(t[1]/maxT*100).toFixed(1);
+    const row=document.createElement('div');row.className='row';
+    row.innerHTML=`<div class="rl"><b>${t[0]}</b><span>${t[1]}%</span></div><div class="rtrack"><div class="rfill" data-w="${w}" style="background:${RAMP[i]}"></div></div>`;
+    rb.appendChild(row);});
+  const rio2=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){
+    rb.querySelectorAll('.rfill').forEach(f=>f.style.width=f.dataset.w+'%');rio2.unobserve(e.target);}}),{threshold:.3});
+  rio2.observe(rb);
+}
+
+/* 样本墙(仅在存在wall时渲染) */
+const wall=document.getElementById('wall');
+if(wall){
+  const SAMP=[
+    {t:"帮我基于 html+vue 写一个和机器人对话的聊天室，要有科技感…",m:"🇨🇳 中国 · 编程"},
+    {t:"how do i create an app that uses the GPT API?",m:"🇨🇦 加拿大 · 编程"},
+    {t:"write me a 1,000 word blog post on the news",m:"🇺🇸 美国 · 写作"},
+    {t:"亚马逊商品页的 Best Sellers Rank 有时有有时没有，这是什么原因？",m:"🇭🇰 中国香港 · 学习"},
+    {t:"What is the best business to do with 1000 dollars?",m:"🇨🇦 加拿大 · 学习"},
+  ];
+  SAMP.forEach(s=>{const d=document.createElement('div');d.className='qcard';d.innerHTML=`<div class="qt">"${s.t}"</div><div class="qm">${s.m}</div>`;wall.appendChild(d);});
+}
+
+/* 轮数:琥珀,首位珊瑚强调"一次性" */
+const tp=[['1',60.44],['2',14.79],['3',7.91],['4',4.86],['5',3.18],['6',2.26],['7',1.6],['8',1.16],['9',0.87],['10+',2.92]];
+new Chart(document.getElementById('turnChart'),{type:'bar',
+  data:{labels:tp.map(t=>t[0]+'轮'),datasets:[{data:tp.map(t=>t[1]),backgroundColor:tp.map((t,i)=>i===0?CORAL:'rgba(230,178,76,.5)'),borderRadius:4,maxBarThickness:42}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.y+'%'}}},
+    scales:{x:{grid:{display:false},border:{display:false}},y:{grid:{color:GRID},border:{display:false},ticks:{callback:v=>v+'%'}}}}});
+
+/* ===== 第六页:TOP5国家用途堆叠条 + 真实案例 ===== */
+const FLAG={'United States':'🇺🇸','China':'🇨🇳','Russia':'🇷🇺','Japan':'🇯🇵','Hong Kong':'🇭🇰','Singapore':'🇸🇬','United Kingdom':'🇬🇧','Germany':'🇩🇪','India':'🇮🇳','Canada':'🇨🇦','France':'🇫🇷','Egypt':'🇪🇬'};
+const CN={'United States':'美国','China':'中国','Russia':'俄罗斯','Japan':'日本','Hong Kong':'中国香港','Singapore':'新加坡','United Kingdom':'英国','Germany':'德国','India':'印度','Canada':'加拿大','France':'法国','Egypt':'埃及'};
+(function(){
+  const box=document.getElementById('useRows');
+  if(!box)return;
+  // 话题配色
+  const TCOL={'编程':'#e6b24c','角色扮演':'#e07856','写作':'#5b9bd5','学习':'#7fb3a0','翻译':'#a98bd0','其他':'rgba(255,255,255,.14)'};
+  const TAG={'United States':'造梦派','China':'效率派','Japan':'纯工具','Hong Kong':'效率派','Russia':'实用派'};
+  const pick=['United States','China','Japan','Hong Kong','Russia'];
+  const rows=[];
+  pick.forEach(name=>{const c=D.countries_geo.find(x=>x.country===name);if(c)rows.push([name,c]);});
+  rows.forEach(([name,c])=>{
+    const tops=c.top_topics.slice(0,3);
+    const sum=tops.reduce((a,t)=>a+t[1],0);
+    const other=Math.max(0,100-sum);
+    const segs=tops.map(t=>[t[0],t[1],TCOL[t[0]]||'#888']).concat([['其他',other,TCOL['其他']]]);
+    const bar=segs.map(s=>`<i data-w="${s[1]}" style="background:${s[2]}"></i>`).join('');
+    const leg=tops.map(t=>`<span><i style="background:${TCOL[t[0]]||'#888'}"></i>${t[0]} ${t[1]}%</span>`).join('');
+    const el=document.createElement('div');el.className='use-row';
+    el.innerHTML=`<div class="ur-head"><span class="ur-flag">${FLAG[name]||'🌐'}</span>`+
+      `<span class="ur-nm">${CN[name]||name}</span><span class="ur-tag">${TAG[name]||''}</span></div>`+
+      `<div class="ur-bar">${bar}</div><div class="ur-leg">${leg}</div>`;
+    box.appendChild(el);
+  });
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){
+    box.querySelectorAll('.ur-bar i').forEach(b=>b.style.width=b.dataset.w+'%');io.unobserve(e.target);}}),{threshold:.25});
+  io.observe(box);
+})();
+
+/* 各国真实案例(脱敏) */
+(function(){
+  const box=document.getElementById('caseWall');
+  if(!box)return;
+  const CASES=[
+    {c:'United States',cat:'编程',t:'make a web browser that just loads a single webpage…'},
+    {c:'United States',cat:'角色扮演',t:'You are a time traveler going back to the 1990s. What would you…'},
+    {c:'China',cat:'编程',t:'帮我基于 html+vue+elementui 写一个有科技感的机器人聊天室页面…'},
+    {c:'Japan',cat:'写作',t:'hi there, I am applying for an open work permit to accompany my wife…'},
+    {c:'Hong Kong',cat:'学习',t:'亚马逊商品页的 Best Sellers Rank 有时有有时没有，这是什么原因？'},
+    {c:'Russia',cat:'编程',t:'can you write a lua script for a function that takes two arguments…'},
+  ];
+  CASES.forEach(x=>{
+    const el=document.createElement('div');el.className='case-card';
+    el.innerHTML=`<div class="cc-h"><span class="cc-flag">${FLAG[x.c]||'🌐'}</span>`+
+      `<span class="cc-nm">${CN[x.c]||x.c}</span><span class="cc-cat">${x.cat}</span></div>`+
+      `<div class="cc-q">“${x.t}”</div>`;
+    box.appendChild(el);
+  });
+})();
+
+
+/* ===== 互动检测器 =====
+   诚实性说明:估算完全基于「话题分类」这一真实数据——
+   我们对 209,501 段抽样对话按同一套多语言关键词规则做了话题分类(真实统计),
+   得到每类话题的真实占比,再按此占比线性外推到全量 837,989 段。
+   这是可复现、可解释的估算,而非编造的"逐词计数"。 */
+const ITT=D.interactive.topic_total, TOTQ=D.interactive.total_q, TOTAL=D.total;
+const TOPIC_RULES=[
+  ['编程',/(代码|函数|报错|编程|程序|bug|code|python|javascript|java|sql|html|css|function|api|script|debug|算法|脚本)/i,'编程/技术'],
+  ['角色扮演',/(扮演|角色|roleplay|pretend|act as|you are a|monika|waifu|续写|互动小说)/i,'角色扮演'],
+  ['绘画',/(画|绘制|midjourney|stable diffusion|image|prompt|dall)/i,'绘画'],
+  ['写作',/(写一|写篇|写个|作文|文案|essay|story|poem|article|blog|write|续写|改写|novel)/i,'写作'],
+  ['翻译',/(翻译|译成|translate|grammar|语法)/i,'翻译'],
+  ['数学',/(计算|求解|方程|概率|calculate|equation|solve|math)/i,'数学'],
+  ['商业',/(商业|营销|创业|方案|business|marketing|startup|seo)/i,'商业'],
+  ['情感',/(孤独|寂寞|难过|陪我|安慰|焦虑|抑郁|lonely|sad|depress|comfort|relationship)/i,'情感'],
+  ['学习',/(是什么|解释|区别|总结|怎么|如何|explain|what is|how to|how do|summar|teach)/i,'学习'],
+  ['生活',/(建议|推荐|食谱|健康|旅游|advice|recipe|travel|health|workout)/i,'生活'],
+];
+const TOPIC_LABEL={'编程':'写代码 / 技术','角色扮演':'角色扮演 / 造梦','绘画':'AI 绘画','写作':'写作 / 创作','翻译':'翻译 / 语言','数学':'数学 / 计算','商业':'商业 / 营销','情感':'情感 / 陪伴','学习':'学习 / 求知','生活':'生活 / 建议'};
+// 各话题真实占比(基于抽样分类)与全量外推
+const TOPIC_RANK=Object.keys(ITT).filter(k=>k!=='其他').sort((a,b)=>ITT[b]-ITT[a]);
+
+function detect(q){
+  q=q.trim();if(!q)return null;
+  let topic=null;
+  for(const[key,re] of TOPIC_RULES){if(re.test(q)){topic=key;break;}}
+  if(!topic||!ITT[topic]) topic='其他';
+  const share=ITT[topic]/TOTQ;          // 该话题真实占比(抽样)
+  const est=Math.round(share*TOTAL);     // 线性外推到全量
+  const rank=topic==='其他'?-1:TOPIC_RANK.indexOf(topic)+1;
+  return {topic,topicLabel:topic==='其他'?'难以归类':TOPIC_LABEL[topic],pct:share*100,est,rank};
+}
+function showResult(q){
+  const r=detect(q);const box=document.getElementById('qresult');
+  if(!r){box.classList.remove('show');box.innerHTML='';return;}
+  let extra='';
+  if(r.topic==='其他'){
+    extra=`你的问题落在了那 <b>48%</b> 难以被简单归类的对话里——某种程度上，<b>你问了一个很「你」的问题</b>。`;
+  }else{
+    extra=`它属于 <b>${r.topicLabel}</b> 类，是全球第 <b>${r.rank}</b> 热门的 AI 用途，约占全部对话的 <b>${r.pct<1?r.pct.toFixed(2):r.pct.toFixed(1)}%</b>。`;
+  }
+  box.innerHTML=`<div class="res-big"><div class="rn" id="resN">0</div><div class="rl">按话题归类估算，在全量 84 万段对话中<br>约有这么多人问过<b style="color:var(--accent)">同一类型</b>的问题</div></div>
+    <div class="res-bar"><div class="f" id="resF"></div></div>
+    <div class="res-topic">${extra}</div>`;
+  box.classList.add('show');
+  const target=Math.max(r.est,1);
+  setTimeout(()=>{animNum(document.getElementById('resN'),target,1300,v=>Math.round(v).toLocaleString());
+    document.getElementById('resF').style.width=Math.min(r.pct*3,100)+'%';},60);
+}
+document.getElementById('qbtn').onclick=()=>showResult(document.getElementById('qinput').value);
+document.getElementById('qinput').addEventListener('keydown',e=>{if(e.key==='Enter')showResult(e.target.value);});
+const CHIPS=['帮我写一段Python代码','write a story about a hero','解释一下量子力学','翻译这段话成英文','假装你是我的猫娘','我最近很焦虑怎么办'];
+const chipBox=document.getElementById('chips');
+CHIPS.forEach(c=>{const s=document.createElement('span');s.className='chip';s.textContent=c;
+  s.onclick=()=>{document.getElementById('qinput').value=c;showResult(c);};chipBox.appendChild(s);});
+
+</script>
+</body>
+</html>

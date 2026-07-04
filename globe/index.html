@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D 地球</title>
+<style>
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent}
+  #earth-canvas{width:100%;height:100%;display:block;cursor:grab}
+  #earth-canvas:active{cursor:grabbing}
+</style>
+</head>
+<body>
+  <canvas id="earth-canvas"></canvas>
+  <div id="geo-labels" style="position:fixed;inset:0;pointer-events:none"></div>
+  <!-- 本地 three.js (UMD, 全局 THREE), file:// 也可用 -->
+  <script src="./three.min.js"></script>
+  <!-- 地球模块(已改为非 ES 模块, 使用全局 THREE) -->
+  <script src="./earth.js"></script>
+  <script>
+    // 等 three 与 earth.js 加载完成后初始化
+    (function(){
+      function boot(){
+        if (typeof THREE === 'undefined' || typeof EarthScene === 'undefined'){
+          return setTimeout(boot, 50);
+        }
+        try {
+          new EarthScene(document.getElementById('earth-canvas'),
+                         document.getElementById('geo-labels'));
+        } catch(e){ console.error('地球初始化失败', e); }
+      }
+      boot();
+    })();
+  </script>
+</body>
+</html>
